@@ -10,6 +10,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import PublicLayout from '@/components/layout/PublicLayout';
 import BrandLogo from '@/components/BrandLogo';
+import SEO from '@/components/SEO';
 
 const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
@@ -46,31 +47,17 @@ const RouteFallback = () => (
 );
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { authError, navigateToLogin } = useAuth();
 
-  if (isLoadingPublicSettings || isLoadingAuth) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center bg-[#020817]">
-        <div className="flex flex-col items-center gap-4">
-          <div className="rounded-2xl bg-white px-4 py-3 shadow-2xl shadow-black/25">
-            <BrandLogo eager className="h-auto w-40" />
-          </div>
-          <div className="w-8 h-8 border-2 border-white/15 border-t-accent rounded-full animate-spin" />
-        </div>
-      </div>
-    );
-  }
-
-  if (authError) {
-    if (authError.type === 'user_not_registered') {
-      return <UserNotRegisteredError />;
-    } else if (authError.type === 'auth_required') {
-      navigateToLogin();
-      return null;
-    }
+  if (authError?.type === 'user_not_registered') return <UserNotRegisteredError />;
+  if (authError?.type === 'auth_required') {
+    navigateToLogin();
+    return null;
   }
 
   return (
+    <>
+    <SEO />
     <Suspense fallback={<RouteFallback />}>
       <Routes>
       {/* Auth routes */}
@@ -121,6 +108,7 @@ const AuthenticatedApp = () => {
         <Route path="*" element={<PageNotFound />} />
       </Routes>
     </Suspense>
+    </>
   );
 };
 

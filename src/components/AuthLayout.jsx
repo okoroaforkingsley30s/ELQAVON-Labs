@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { BRAND } from "@/config/brand";
 import BrandLogo from "@/components/BrandLogo";
 
+/**
+ * @param {{ icon: import('react').ElementType, title: string, subtitle?: string, footer?: import('react').ReactNode, children?: import('react').ReactNode }} props
+ */
 export default function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#020817] px-4 py-12">

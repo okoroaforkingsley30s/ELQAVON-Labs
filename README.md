@@ -90,3 +90,26 @@ These files are stored in `public/assets/media`.
 
 The hero slider and motion video include manual pause controls and respect the
 visitor's reduced-motion preference.
+
+## SEO and production build
+
+Run `npm run build` and deploy the complete `dist` directory. The build copies
+`public/robots.txt` and `public/sitemap.xml` and creates static HTML entry
+pages for public routes and noindex app shells for the known account and admin
+routes. `vercel.json` sets the build command, output directory and trailing
+slash policy. These exact route files support direct visits and refreshes; no
+catch-all rewrite is configured, so unknown paths can return a real 404. Do not
+rewrite `/robots.txt` or `/sitemap.xml` to the application shell.
+
+After deployment, verify `/sitemap.xml`, `/robots.txt`, and each public route
+over HTTPS before submitting `https://elqavon.space/sitemap.xml` in Google
+Search Console.
+
+Vercel Preview builds detect `VERCEL_ENV=preview`, emit `noindex, nofollow`
+metadata in every generated public page, and omit the sitemap reference from
+`robots.txt` while allowing crawlers to read that directive. Client-side
+navigation keeps preview pages noindex through `VITE_VERCEL_ENV=preview`.
+Production builds retain indexable metadata and public robots rules. Ensure
+Vercel's **Automatically expose System Environment Variables** setting is
+enabled so both build environment values are available. Public page canonicals
+always point to `https://elqavon.space`.

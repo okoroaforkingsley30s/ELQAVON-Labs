@@ -23,9 +23,10 @@ const badgeVariants = cva(
   }
 )
 
+/** @param {React.HTMLAttributes<HTMLDivElement> & { variant?: "default" | "secondary" | "destructive" | "outline" }} props */
 function Badge({
   className,
-  variant,
+  variant = "default",
   ...props
 }) {
   return (<div className={cn(badgeVariants({ variant }), className)} {...props} />);

@@ -181,6 +181,7 @@ export default function About() {
             {FEATURED_PRODUCTS.map((product, index) => (
               <article
                 key={product.id}
+                id={product.id}
                 className={index === 0
                   ? 'rounded-2xl bg-secondary text-white p-8 lg:p-10'
                   : 'rounded-2xl border border-primary/15 bg-primary/5 p-8 lg:p-10'}

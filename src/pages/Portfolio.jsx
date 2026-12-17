@@ -60,7 +60,7 @@ function ProjectCard({ project, index }) {
           ) : (
             <img
               src={video}
-              alt=""
+              alt={`${project.title} project preview`}
               className="h-full w-full object-cover opacity-72 transition duration-700 group-hover:scale-105 group-hover:opacity-90"
               loading="lazy"
             />
@@ -68,7 +68,7 @@ function ProjectCard({ project, index }) {
         ) : (
           <img
             src={image}
-            alt=""
+            alt={`${project.title} project image`}
             className="h-full w-full object-cover opacity-68 transition duration-700 group-hover:scale-105 group-hover:opacity-82"
             loading="lazy"
           />

@@ -18,12 +18,15 @@ const entityTables = {
   Testimonial: 'testimonials', User: 'profiles',
 };
 
+/** @param {{ message?: string, code?: string, details?: string } | null | undefined} error */
 const normalizeError = (error) => {
   if (!error) return null;
   const wrapped = new Error(error.message || 'Supabase request failed');
-  wrapped.code = error.code;
-  wrapped.details = error.details;
-  return wrapped;
+  /** @type {Error & { code?: string, details?: string }} */
+  const apiError = wrapped;
+  apiError.code = error.code;
+  apiError.details = error.details;
+  return apiError;
 };
 
 const entityApi = (entityName) => {
