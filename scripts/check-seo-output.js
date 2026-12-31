@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ADMIN_PAGE_SEO, PRIVATE_PAGE_SEO, PUBLIC_PAGE_SEO, SITE_URL } from '../src/config/seo.js';
+import { ADMIN_PAGE_SEO, PRIVATE_PAGE_SEO, PRODUCT_PAGE_SEO, PUBLIC_PAGE_SEO, SITE_URL } from '../src/config/seo.js';
 import { PRODUCTS } from '../src/config/products.js';
+import { SHOWROOM_PRODUCTS } from '../src/config/showroomProducts.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -36,7 +37,18 @@ const sitemapUrls = [...sitemap.matchAll(/<loc>(https:\/\/[^<]+)<\/loc>/g)].map(
 assert.equal(sitemapUrls.length, Object.keys(PUBLIC_PAGE_SEO).length, 'Sitemap must contain every public page exactly once');
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, 'Sitemap URLs must be unique');
 
+const brandedBuilding = await readFile(path.join(dist, 'assets/media/showroom-building-illustration-branded.jpg'));
+assert.ok(brandedBuilding.length > 100_000, 'Branded illustrative building artwork must be in the build output');
+for (const product of SHOWROOM_PRODUCTS) {
+  const artwork = await readFile(path.join(dist, 'assets/media', `product-${product.slug}.jpg`));
+  assert.ok(artwork.length > 20_000, `A separate product illustration must be in the build output for ${product.name}`);
+}
+
 const robots = await readFile(path.join(dist, 'robots.txt'), 'utf8');
+const notFound = await readFile(path.join(dist, '404.html'), 'utf8');
+assert.match(notFound, /<meta name="robots" content="noindex, nofollow"\s*\/?\s*>/i, '404 document must be noindex');
+assert.doesNotMatch(notFound, /<link rel="canonical"/i, '404 document must not claim a public canonical URL');
+assert.match(notFound, /<h1>This page could not be found\.<\/h1>/i, 'Vercel 404 document must contain useful branded not-found content');
 if (process.env.VERCEL_ENV === 'preview') {
   assert.match(robots, /^User-agent: \*\s+Allow: \//m);
   assert.doesNotMatch(robots, /^Sitemap:/m, 'Preview robots must not expose a crawlable sitemap');
@@ -47,6 +59,7 @@ assert.match(robots, new RegExp(`^Sitemap: ${SITE_URL.replace(/[.*+?^${}()|[\]\\
 }
 
 const pageTitles = new Set();
+const pageDescriptions = new Set();
 for (const [pathname, expected] of Object.entries(PUBLIC_PAGE_SEO)) {
   const html = await readRoute(pathname);
   const title = textTag(html, /<title>([^<]+)<\/title>/i, `${pathname} title`);
@@ -55,6 +68,8 @@ for (const [pathname, expected] of Object.entries(PUBLIC_PAGE_SEO)) {
   assert.equal(title.replaceAll('&amp;', '&'), expected.title, `${pathname} title must match its SEO definition`);
   assert.equal(canonical, `${SITE_URL}${pathname === '/' ? '/' : `${pathname}/`}`, `${pathname} canonical must match the sitemap convention`);
   assert.ok(description.length >= 40, `${pathname} description must be substantive`);
+  assert.ok(!pageDescriptions.has(description), `Page description must be unique: ${pathname}`);
+  pageDescriptions.add(description);
   const heading = textTag(html, /<h1\b[^>]*>([^<]+)<\/h1>/i, `${pathname} heading`);
   const intro = textTag(html, /<p>([^<]+)<\/p>/i, `${pathname} introduction`);
   assert.equal(decodeHtml(heading), expected.heading, `${pathname} prerendered heading must match the visible page heading`);
@@ -69,7 +84,31 @@ for (const [pathname, expected] of Object.entries(PUBLIC_PAGE_SEO)) {
   }
 }
 
+for (const [pathname, expected] of Object.entries(PRODUCT_PAGE_SEO)) {
+  const html = await readRoute(pathname);
+  const title = textTag(html, /<title>([^<]+)<\/title>/i, `${pathname} title`);
+  const description = textTag(html, /<meta name="description" content="([^"]+)"\s*\/?\s*>/i, `${pathname} description`);
+  const canonical = textTag(html, /<link rel="canonical" href="([^"]+)"\s*\/?\s*>/i, `${pathname} canonical`);
+  assert.equal(title.replaceAll('&amp;', '&'), expected.title);
+  assert.ok(description.length >= 40);
+  assert.ok(!pageDescriptions.has(description), `Page description must be unique: ${pathname}`);
+  pageDescriptions.add(description);
+  assert.equal(canonical, `${SITE_URL}${pathname}/`);
+  assert.match(html, /<meta name="robots" content="noindex, nofollow"\s*\/?\s*>/i, `${pathname} must remain noindex until approved product information is published`);
+  assert.doesNotMatch(html, /<form\b|<input\b|<table\b/i, `${pathname} must not contain authentication or protected data`);
+  assert.ok(!sitemapUrls.includes(canonical), `${pathname} must not enter the sitemap before its content is approved`);
+  assert.equal(decodeHtml(textTag(html, /<h1\b[^>]*>([^<]+)<\/h1>/i, `${pathname} heading`)), expected.heading);
+  assert.equal(decodeHtml(textTag(html, /<p>([^<]+)<\/p>/i, `${pathname} intro`)), expected.intro);
+  assert.ok(!pageTitles.has(title), `Page title must be unique: ${title}`);
+  pageTitles.add(title);
+}
+
 const homepage = await readRoute('/');
+const decodedHomepage = decodeHtml(homepage);
+for (const product of SHOWROOM_PRODUCTS) {
+  assert.match(decodedHomepage, new RegExp(`<a href="${product.path}/"><strong>${product.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</strong></a>`), `Homepage prerender must link to ${product.name}`);
+  assert.ok(decodedHomepage.includes(product.summary), `Homepage prerender must include approved flyer copy for ${product.name}`);
+}
 const homeSchemas = [...homepage.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)]
   .map(match => JSON.parse(match[1]));
 assert.ok(homeSchemas.some(schema => schema['@type'] === 'Organization' && schema.name === 'Elqavon Technologies Limited'));
@@ -103,4 +142,4 @@ for (const pathname of privatePaths) {
   assert.doesNotMatch(html, /<form\b|<input\b|<table\b/i, `${pathname} must not prerender account forms or protected records`);
 }
 
-console.log(`SEO output checks passed: ${sitemapUrls.length} public pages, ${privatePaths.length} noindex app routes, ${homeSchemas.length + 1} structured data objects.`);
+console.log(`SEO output checks passed: ${sitemapUrls.length} sitemap pages, ${Object.keys(PRODUCT_PAGE_SEO).length} noindex product routes, ${privatePaths.length} noindex app routes, ${homeSchemas.length + 1} structured data objects.`);

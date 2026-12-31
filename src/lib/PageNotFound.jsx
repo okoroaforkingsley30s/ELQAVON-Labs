@@ -20,8 +20,8 @@ export default function PageNotFound({}) {
     });
     
     return (
-        <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
-            <div className="max-w-md w-full">
+        <div className="elqavon-not-found-site min-h-screen flex items-center justify-center p-6">
+            <div className="elqavon-not-found-card max-w-md w-full rounded-3xl border p-8 sm:p-10">
                 <div className="text-center space-y-6">
                     {/* 404 Error Code */}
                     <div className="space-y-2">

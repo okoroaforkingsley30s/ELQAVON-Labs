@@ -1,14 +1,14 @@
 export const BRAND = {
   name: "ELQAVON",
-  displayName: "Elqavon",
+  displayName: "ELQAVON",
   division: "Elqavon Labs",
   tagline: "Engineering What Comes Next.",
   colors: {
-    primary: "#071426",
-    secondary: "#3347D7",
-    accent: "#14B8D4",
-    background: "#F6F8FC",
-    text: "#172033",
+    primary: "#081C37",
+    secondary: "#C94F06",
+    accent: "#ED8513",
+    background: "#F1EDE3",
+    text: "#102743",
   },
   assets: {
     logo: "/assets/brand/elqavon-logo-full.webp",

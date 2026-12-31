@@ -1,4 +1,5 @@
 import { COMPANY } from './company.js';
+import { SHOWROOM_PRODUCTS } from './showroomProducts.js';
 
 export const SITE_URL = 'https://elqavon.space';
 
@@ -46,6 +47,14 @@ export const PUBLIC_PAGE_SEO = {
     intro: 'Tell us about the system, platform or digital challenge your organisation is working on. Our team will review your requirements and determine the most suitable next step.',
   },
 };
+
+export const PRODUCT_PAGE_SEO = Object.fromEntries(SHOWROOM_PRODUCTS.map(product => [product.path, {
+  title: `${product.name} Product Information | ELQAVON`,
+  description: `${product.summary} Contact ELQAVON for current details and availability.`,
+  heading: product.name,
+  intro: product.summary,
+  indexable: product.indexable,
+}]));
 
 export const PRIVATE_PATHS = [
   '/login',

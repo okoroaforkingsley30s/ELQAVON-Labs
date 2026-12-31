@@ -28,7 +28,7 @@ const FOOTER_LINKS = {
 
 export default function Footer() {
   return (
-    <footer className="relative overflow-hidden border-t border-white/5 bg-[#020817] text-secondary-foreground">
+    <footer className="elqavon-site-footer relative overflow-hidden border-t border-white/5 bg-[#020817] text-secondary-foreground">
       <div className="absolute inset-0 premium-grid opacity-20" />
       <BrandLogo compact className="pointer-events-none absolute -bottom-24 -right-20 w-80 opacity-[0.035] sm:w-[28rem]" />
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
@@ -37,7 +37,7 @@ export default function Footer() {
             <Link
               to="/"
               aria-label={`${BRAND.name} home`}
-              className="inline-flex rounded-xl bg-white px-3.5 py-2.5 shadow-xl shadow-black/15"
+              className="elqavon-brand-lockup inline-flex rounded-xl bg-white px-3.5 py-2.5 shadow-xl shadow-black/15"
             >
               <BrandLogo className="h-auto w-40" />
             </Link>

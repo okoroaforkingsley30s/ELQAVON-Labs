@@ -1,8 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ADMIN_PAGE_SEO, PRIVATE_PAGE_SEO, PUBLIC_PAGE_SEO, SITE_URL } from '../src/config/seo.js';
+import { ADMIN_PAGE_SEO, PRIVATE_PAGE_SEO, PRODUCT_PAGE_SEO, PUBLIC_PAGE_SEO, SITE_URL } from '../src/config/seo.js';
 import { PRODUCTS } from '../src/config/products.js';
+import { SHOWROOM_PRODUCTS } from '../src/config/showroomProducts.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -51,11 +52,13 @@ function makePage(html, pathname, page) {
   output = setMeta(output, 'property', 'og:url', canonical);
   output = setMeta(output, 'name', 'twitter:title', page.title);
   output = setMeta(output, 'name', 'twitter:description', page.description);
-  if (isVercelPreview) output = setMeta(output, 'name', 'robots', 'noindex, nofollow');
+  if (isVercelPreview || page.indexable === false) output = setMeta(output, 'name', 'robots', 'noindex, nofollow');
   output = output.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?\s*>/i, `<link rel="canonical" href="${canonical}" />`);
 
   const links = navLinks.map(([label, href]) => `<li><a href="${href}">${label}</a></li>`).join('');
-  const staticMarkup = `<main aria-label="Page introduction"><h1>${escapeHtml(page.heading)}</h1><p>${escapeHtml(page.intro)}</p><nav aria-label="Site pages"><ul>${links}</ul></nav></main>`;
+  const staticMarkup = pathname === '/'
+    ? `<main class="showroom-static-content"><section><h1>${escapeHtml(page.heading)}</h1><p>${escapeHtml(page.intro)}</p></section><section aria-labelledby="static-products"><h2 id="static-products">Our Solution Ecosystem</h2><ul>${SHOWROOM_PRODUCTS.map(product => `<li><a href="${product.path}/"><strong>${escapeHtml(product.name)}</strong></a><p>${escapeHtml(product.summary)}</p></li>`).join('')}</ul></section><nav aria-label="Site pages"><ul>${links}</ul></nav><p><a href="https://elqavon.space">elqavon.space</a> · <a href="mailto:hello@elqavon.space">hello@elqavon.space</a></p></main>`
+    : `<main aria-label="Page introduction"><h1>${escapeHtml(page.heading)}</h1><p>${escapeHtml(page.intro)}</p><nav aria-label="Site pages"><ul>${links}</ul></nav></main>`;
   output = output.replace('<div id="root"></div>', `<div id="root">${staticMarkup}</div>`);
 
   if (pathname === '/about') {
@@ -89,6 +92,16 @@ for (const [pathname, page] of Object.entries(PUBLIC_PAGE_SEO)) {
   }
 }
 
+for (const [pathname, page] of Object.entries(PRODUCT_PAGE_SEO)) {
+  const product = SHOWROOM_PRODUCTS.find(item => item.path === pathname);
+  let document = makePage(template, pathname, page);
+  const productMarkup = `<main><article><header><h1>${escapeHtml(product.name)}</h1><p>${escapeHtml(page.intro)}</p><p>Availability: ${escapeHtml(product.availability)}</p><p><a href="mailto:hello@elqavon.space?subject=${encodeURIComponent(`Product enquiry: ${product.name}`)}">Contact sales</a></p></header><section><h2>Product imagery</h2><p>Approved product photographs or screenshots have not been supplied.</p></section><section><h2>Features and capabilities</h2><p>Approved features and capabilities have not been supplied for publication.</p></section><section><h2>Technical specifications</h2><p>Approved technical specifications have not been supplied for publication.</p></section><section><h2>Supported integrations</h2><p>Approved supported integrations have not been supplied for publication.</p></section><section><h2>Industries and use cases</h2><p>Approved industries and use cases have not been supplied for publication.</p></section><section><h2>Product catalogue</h2><p>No approved catalogue is available for this product yet.</p></section><section><h2>Technical datasheet</h2><p>No approved technical datasheet is available for this product yet.</p></section><p><a href="/">Return to homepage</a></p></article></main>`;
+  document = document.replace(/<main aria-label="Page introduction">[\s\S]*?<\/main>/, productMarkup);
+  const routeDirectory = path.join(dist, pathname.replace(/^\//, ''));
+  await mkdir(routeDirectory, { recursive: true });
+  await writeFile(path.join(routeDirectory, 'index.html'), document);
+}
+
 for (const pathname of appRoutes) {
   const isAdmin = pathname.startsWith('/admin');
   const page = PRIVATE_PAGE_SEO[pathname] || (isAdmin ? ADMIN_PAGE_SEO : null);
@@ -105,6 +118,13 @@ for (const pathname of appRoutes) {
   await mkdir(routeDirectory, { recursive: true });
   await writeFile(path.join(routeDirectory, 'index.html'), document);
 }
+
+let notFoundDocument = template.replace(/<title>[^<]*<\/title>/i, '  <title>Page not found | ELQAVON</title>');
+notFoundDocument = setMeta(notFoundDocument, 'name', 'robots', 'noindex, nofollow');
+notFoundDocument = notFoundDocument.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?\s*>/i, '');
+const notFoundMarkup = '<main aria-label="Page not found" class="elqavon-not-found"><p>404</p><h1>This page could not be found.</h1><p>The address may be incorrect or the page may have moved.</p><a href="/">Return to ELQAVON</a></main>';
+notFoundDocument = notFoundDocument.replace('<div id="root"></div>', `<div id="root">${notFoundMarkup}</div>`);
+await writeFile(path.join(dist, '404.html'), notFoundDocument);
 
 if (isVercelPreview) {
   await writeFile(path.join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\n');

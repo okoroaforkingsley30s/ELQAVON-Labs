@@ -23,6 +23,7 @@ const Portfolio = lazy(() => import('@/pages/Portfolio'));
 const Careers = lazy(() => import('@/pages/Careers'));
 const Blog = lazy(() => import('@/pages/Blog'));
 const Contact = lazy(() => import('@/pages/Contact'));
+const ProductDetail = lazy(() => import('@/pages/ProductDetail'));
 const AdminLayout = lazy(() => import('@/components/layout/AdminLayout'));
 const AdminDashboard = lazy(() => import('@/pages/admin/Dashboard'));
 const AdminProjects = lazy(() => import('@/pages/admin/AdminProjects'));
@@ -75,6 +76,7 @@ const AuthenticatedApp = () => {
         <Route path="/careers" element={<Careers />} />
         <Route path="/blog" element={<Blog />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/products/:slug" element={<ProductDetail />} />
       </Route>
 
       {/* Protected admin routes */}

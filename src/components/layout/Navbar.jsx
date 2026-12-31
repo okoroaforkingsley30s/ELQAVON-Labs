@@ -11,7 +11,8 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
-  const transparent = location.pathname === '/' && !scrolled;
+  const isShowroom = location.pathname === '/';
+  const transparent = isShowroom && !scrolled;
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 28);
@@ -27,40 +28,30 @@ export default function Navbar() {
   return (
     <nav
       aria-label="Primary navigation"
-      className={`fixed inset-x-0 top-0 z-50 border-b transition-all duration-500 ease-expo ${
-        transparent
-          ? 'border-white/10 bg-[#020817]/35 text-white backdrop-blur-xl'
-          : 'border-secondary/10 bg-white/90 text-foreground shadow-[0_12px_40px_rgba(7,20,38,0.08)] backdrop-blur-2xl'
-      }`}
+      className={isShowroom ? 'showroom-navbar' : 'elqavon-site-nav fixed inset-x-0 top-0 z-50 border-b border-secondary/10 bg-white/90 text-foreground shadow-[0_12px_40px_rgba(7,20,38,0.08)] backdrop-blur-2xl transition-all duration-500 ease-expo'}
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-[72px] items-center justify-between lg:h-20">
+      <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8${isShowroom ? ' showroom-navbar-inner' : ''}`}>
+        <div className={`flex h-[72px] items-center justify-between lg:h-20${isShowroom ? ' showroom-navbar-row' : ''}`}>
           <Link
             to="/"
             aria-label={`${BRAND.name} home`}
-            className={`flex items-center rounded-xl transition ${
-              transparent ? 'bg-white/95 px-3 py-2 shadow-lg shadow-black/10' : ''
-            }`}
+            className={isShowroom ? 'showroom-brand-lockup' : 'flex items-center rounded-xl transition'}
           >
-            <BrandLogo eager className="h-auto w-[142px] sm:w-[160px]" />
+            <BrandLogo eager className={isShowroom ? 'showroom-brand-logo' : 'h-auto w-[142px] sm:w-[160px]'} />
+            {isShowroom && <span className="showroom-brand-tagline">{BRAND.tagline}</span>}
           </Link>
 
-          <div className="hidden items-center gap-0.5 lg:flex">
+          <div className={`hidden items-center gap-0.5 lg:flex${isShowroom ? ' showroom-navigation' : ''}`}>
             {NAVIGATION.map(link => {
               const active = location.pathname === link.path;
               return (
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={`relative rounded-lg px-3 py-2 text-[13px] font-medium transition ${
-                    active
-                      ? transparent
-                        ? 'text-white'
-                        : 'text-primary'
-                      : transparent
-                        ? 'text-white/68 hover:bg-white/8 hover:text-white'
-                        : 'text-muted-foreground hover:bg-secondary/5 hover:text-secondary'
-                  }`}
+                  className={isShowroom
+                    ? `showroom-navigation-link${active ? ' is-active' : ''}`
+                    : `relative rounded-lg px-3 py-2 text-[13px] font-medium transition ${active ? 'text-primary' : 'text-muted-foreground hover:bg-secondary/5 hover:text-secondary'}`}
+                  aria-current={active ? 'page' : undefined}
                 >
                   {link.label}
                   {active && (
@@ -74,7 +65,7 @@ export default function Navbar() {
             })}
           </div>
 
-          <div className="hidden items-center gap-2.5 lg:flex">
+          <div className={`hidden items-center gap-2.5 lg:flex${isShowroom ? ' showroom-nav-cta' : ''}`}>
             <Link to="/contact">
               <Button className="group h-10 rounded-full bg-primary px-5 text-sm font-semibold text-white hover:bg-primary/90">
                 Start a Project
@@ -86,9 +77,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setMobileOpen(current => !current)}
-            className={`rounded-lg p-2 transition lg:hidden ${
-              transparent ? 'text-white hover:bg-white/10' : 'text-secondary hover:bg-secondary/5'
-            }`}
+            className={isShowroom ? 'showroom-menu-toggle' : 'rounded-lg p-2 text-secondary transition hover:bg-secondary/5 lg:hidden'}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
@@ -106,7 +95,7 @@ export default function Navbar() {
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
             id="mobile-navigation"
-            className="overflow-hidden border-t border-secondary/10 bg-white text-foreground shadow-2xl lg:hidden"
+            className={`overflow-hidden border-t border-secondary/10 bg-white text-foreground shadow-2xl lg:hidden${isShowroom ? ' showroom-mobile-panel' : ''}`}
           >
             <div className="space-y-1 px-4 py-4">
               {NAVIGATION.map(link => (

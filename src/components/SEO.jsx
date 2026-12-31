@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ADMIN_PAGE_SEO, PRIVATE_PAGE_SEO, PRIVATE_PATHS, PUBLIC_PAGE_SEO, SITE_URL } from '@/config/seo';
+import { ADMIN_PAGE_SEO, PRIVATE_PAGE_SEO, PRIVATE_PATHS, PRODUCT_PAGE_SEO, PUBLIC_PAGE_SEO, SITE_URL } from '@/config/seo';
 import { PRODUCTS } from '@/config/products';
 
 const isVercelPreview = import.meta.env.VITE_VERCEL_ENV === 'preview';
@@ -20,7 +20,7 @@ export default function SEO() {
 
   useEffect(() => {
     const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
-    const page = PUBLIC_PAGE_SEO[normalizedPath];
+    const page = PUBLIC_PAGE_SEO[normalizedPath] || PRODUCT_PAGE_SEO[normalizedPath];
     const privatePath = PRIVATE_PATHS.includes(normalizedPath) || normalizedPath.startsWith('/admin');
 
     if (!page) {
@@ -39,7 +39,7 @@ export default function SEO() {
     const canonical = `${SITE_URL}${normalizedPath === '/' ? '/' : `${normalizedPath}/`}`;
     document.title = page.title;
     setMeta('name', 'description', page.description);
-    setMeta('name', 'robots', isVercelPreview ? 'noindex, nofollow' : 'index, follow');
+    setMeta('name', 'robots', isVercelPreview || page.indexable === false ? 'noindex, nofollow' : 'index, follow');
     setMeta('property', 'og:title', page.title);
     setMeta('property', 'og:description', page.description);
     setMeta('property', 'og:url', canonical);

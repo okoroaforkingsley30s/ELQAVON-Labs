@@ -36,7 +36,7 @@ export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="dark min-h-screen bg-[#020817] text-foreground flex">
+    <div className="elqavon-admin-surface dark min-h-screen bg-[#020817] text-foreground flex">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
