@@ -28,11 +28,11 @@ The supplied ELQAVON homepage flyer is the visual source: deep navy, warm ivory 
 
 ## Grain texture
 
-`public/assets/brand/paper-grain.svg` is a 512 by 512 seamless SVG filter texture using stitched fractal noise, three octaves, and monochrome contrast. The previous CSS referenced this same path but the file was absent, so browsers received a 404 and rendered no texture. The texture is now used as a transparent soft-light layer on the homepage, public sections and cards, page heroes, navigation, footer, authentication, administration, and product pages. It is static and has no script or runtime image-generation cost.
+`public/assets/brand/paper-grain.svg` is a 512 by 512 seamless SVG filter texture using stitched fractal noise, three octaves, and monochrome contrast. The previous CSS referenced this same path but the file was absent, so browsers received a 404 and rendered no texture. After visual feedback that the first restored texture was too strong, its alpha is now capped at 3%, and the compounded full-screen showroom overlay has been removed. The subtle texture remains as a background layer on public sections and cards, page heroes, navigation, footer, authentication, administration, and product pages. Product artwork sits above its surface texture. It is static and has no script or runtime image-generation cost.
 
 ## Motion
 
-The home hero uses CSS-only slow background drift, restrained architectural image drift, and two low-opacity reflection sweeps. The headline reveals in three short stages; product cards enter with a 55 ms stagger; product imagery scales slightly on hover/focus; card borders and Explore Solution affordances respond to pointer and keyboard focus; industry icons respond on hover; the footer partner button gets an infrequent light sweep. React motion and CSS motion both respect `prefers-reduced-motion`. There are no particles or layout-affecting loops.
+The home hero uses CSS-only slow background drift, restrained architectural image drift, and two low-opacity reflection sweeps. The headline reveals in three short stages; product cards enter with a 55 ms stagger; product imagery scales slightly on hover/focus; card borders and Explore Solution affordances respond to pointer and keyboard focus; desktop industry icons highlight sequentially; navigation links respond to hover/focus; the footer partner button gets an infrequent light sweep. React motion and CSS motion both respect `prefers-reduced-motion`. There are no particles or layout-affecting loops. The production CSS qualification checks that the keyframes and reduced-motion rules remain in the bundle; browser execution still requires visual qualification.
 
 ## Route inventory
 

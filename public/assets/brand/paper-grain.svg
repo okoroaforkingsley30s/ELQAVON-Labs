@@ -6,7 +6,7 @@
       <feFuncR type="linear" slope="1.7" intercept="-0.35"/>
       <feFuncG type="linear" slope="1.7" intercept="-0.35"/>
       <feFuncB type="linear" slope="1.7" intercept="-0.35"/>
-      <feFuncA type="table" tableValues="0 0.9"/>
+      <feFuncA type="table" tableValues="0 0.03"/>
     </feComponentTransfer>
   </filter>
   <rect width="512" height="512" filter="url(#fine-paper-grain)"/>

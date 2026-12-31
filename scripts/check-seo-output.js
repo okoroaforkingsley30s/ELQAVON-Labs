@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADMIN_PAGE_SEO, PRIVATE_PAGE_SEO, PRODUCT_PAGE_SEO, PUBLIC_PAGE_SEO, SITE_URL } from '../src/config/seo.js';
@@ -39,6 +39,16 @@ assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, 'Sitemap URLs must b
 
 const brandedBuilding = await readFile(path.join(dist, 'assets/media/showroom-building-illustration-branded.jpg'));
 assert.ok(brandedBuilding.length > 100_000, 'Branded illustrative building artwork must be in the build output');
+const texture = await readFile(path.join(dist, 'assets/brand/paper-grain.svg'), 'utf8');
+assert.match(texture, /<feFuncA[^>]*tableValues="0 0\.03"/, 'Shared paper grain alpha must remain subtle at 3%');
+const cssFiles = (await readdir(path.join(dist, 'assets'))).filter(file => file.endsWith('.css'));
+assert.ok(cssFiles.length > 0, 'Production CSS bundle must be emitted');
+const css = (await Promise.all(cssFiles.map(file => readFile(path.join(dist, 'assets', file), 'utf8')))).join('\n');
+for (const animation of ['showroom-architecture-glint', 'showroom-architecture-drift', 'showroom-hero-atmosphere', 'showroom-button-sheen', 'showroom-industry-sequence', 'showroom-atmosphere']) {
+  assert.ok(css.includes(animation), `Desktop showroom animation must be present in the production CSS: ${animation}`);
+}
+assert.match(css, /prefers-reduced-motion:\s*reduce/, 'Production CSS must retain reduced-motion support');
+assert.doesNotMatch(css, /\.showroom-home::after\s*\{[^}]*paper-grain/, 'Do not apply a compounded full-screen grain overlay to the showroom');
 for (const product of SHOWROOM_PRODUCTS) {
   const artwork = await readFile(path.join(dist, 'assets/media', `product-${product.slug}.jpg`));
   assert.ok(artwork.length > 20_000, `A separate product illustration must be in the build output for ${product.name}`);

@@ -123,6 +123,7 @@ export default function ShowroomHome() {
           aria-hidden="true"
           fetchPriority="high"
         />
+        <span className="showroom-atmosphere" aria-hidden="true" />
         <span className="showroom-building-light" aria-hidden="true" />
         <span className="showroom-building-light showroom-building-light--warm" aria-hidden="true" />
         <div className="showroom-hero-copy">
