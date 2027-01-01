@@ -1,32 +1,12 @@
-import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { appBackend } from '@/api/appBackend';
 import { Badge } from '@/components/ui/badge';
 import { FALLBACK_PROJECTS } from '@/data/portfolio';
 
-const getProjects = async () => {
-  try {
-    return await appBackend.entities.Project.list('order', 100);
-  } catch {
-    return [];
-  }
-};
-
 export default function PortfolioPreview() {
-  const { data: storedProjects = [] } = useQuery({
-    queryKey: ['public-projects'],
-    queryFn: getProjects,
-  });
-
-  const projects = useMemo(() => {
-    const published = storedProjects.filter(project => project.published !== false);
-    const source = published.length > 0 ? published : FALLBACK_PROJECTS;
-    const featured = source.filter(project => project.featured);
-    return (featured.length >= 6 ? featured : source).slice(0, 6);
-  }, [storedProjects]);
+  const featured = FALLBACK_PROJECTS.filter(project => project.featured);
+  const projects = (featured.length >= 6 ? featured : FALLBACK_PROJECTS).slice(0, 6);
 
   return (
     <section className="relative overflow-hidden border-t border-white/8 bg-[#020817] py-24 text-white lg:py-32">
