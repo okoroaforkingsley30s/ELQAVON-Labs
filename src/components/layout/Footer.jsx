@@ -1,6 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Mail, Globe2 } from 'lucide-react';
-import NewsletterForm from './NewsletterForm';
 import { BRAND } from '@/config/brand';
 import { COMPANY } from '@/config/company';
 import BrandLogo from '@/components/BrandLogo';
@@ -37,7 +35,7 @@ const FOOTER_LINKS = {
     { label: 'Request a Quotation', path: '/contact?enquiry=quote' },
     { label: 'Request Consultation', path: '/contact?enquiry=custom_project' },
     { label: 'Contact ELQAVON', path: '/contact' },
-    { label: 'hello@elqavon.space', path: 'mailto:hello@elqavon.space' },
+    { label: COMPANY.email, path: `mailto:${COMPANY.email}` },
   ],
 };
 
@@ -47,8 +45,8 @@ export default function Footer() {
       <div className="absolute inset-0 premium-grid opacity-20" />
       <BrandLogo compact className="pointer-events-none absolute -bottom-24 -right-20 w-80 opacity-[0.035] sm:w-[28rem]" />
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-10 lg:gap-7">
-          <div className="lg:col-span-2 space-y-6">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-7 lg:gap-6">
+          <div className="min-w-0 space-y-6 md:col-span-2 lg:col-span-2">
             <Link
               to="/"
               aria-label={`${BRAND.name} home`}
@@ -59,30 +57,19 @@ export default function Footer() {
             <p className="text-white/70 text-sm max-w-sm leading-relaxed">
               {COMPANY.businessDescription}
             </p>
-            <NewsletterForm />
-            <div className="space-y-2 text-sm text-white/70">
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-accent" />
-                <a href={`mailto:${COMPANY.email}`} className="hover:text-white transition-colors">{COMPANY.email}</a>
-              </div>
-              <div className="flex items-center gap-2">
-                <Globe2 className="w-4 h-4 text-accent" />
-                <a href={COMPANY.website} className="hover:text-white transition-colors">{COMPANY.website.replace('https://', '')}</a>
-              </div>
-            </div>
           </div>
 
           {Object.entries(FOOTER_LINKS).map(([heading, links]) => (
-            <div key={heading}>
+            <div key={heading} className="min-w-0">
               <h4 className="font-heading font-semibold text-sm mb-4 text-white">{heading}</h4>
               <ul className="space-y-2.5">
                 {links.map(link => (
-                  <li key={link.label}>
-                    link.path.startsWith('mailto:') ? (
+                  <li key={link.label} className="break-words">
+                    {link.path.startsWith('mailto:') ? (
                       <a href={link.path} className="text-sm text-white/65 hover:text-accent transition-colors duration-300">{link.label}</a>
                     ) : (
                       <Link to={link.path} className="text-sm text-white/65 hover:text-accent transition-colors duration-300">{link.label}</Link>
-                    )
+                    )}
                   </li>
                 ))}
               </ul>

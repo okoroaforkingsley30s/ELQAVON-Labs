@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom/server.js';
+import { createServer } from 'vite';
+import react from '@vitejs/plugin-react';
 import { ADMIN_PAGE_SEO, CAPABILITY_PAGE_SEO, INDUSTRY_PAGE_SEO, INSIGHT_PAGE_SEO, PRIVATE_PAGE_SEO, PRODUCT_PAGE_SEO, PUBLIC_PAGE_SEO, SITE_URL } from '../src/config/seo.js';
 import { SHOWROOM_PRODUCTS } from '../src/config/showroomProducts.js';
 
@@ -30,6 +35,53 @@ const decodeHtml = value => value
   .replaceAll('&quot;', '"')
   .replaceAll('&lt;', '<')
   .replaceAll('&gt;', '>');
+const footerHeadings = ['Company', 'Capabilities', 'Solutions', 'Resources', 'Get in Touch'];
+const projectFormSource = await readFile(path.join(root, 'src/pages/StartProject.jsx'), 'utf8');
+assert.match(projectFormSource, /function ProjectField\s*\(/, 'Project form field component must have a stable module-level identity');
+assert.ok(projectFormSource.indexOf('function ProjectField') < projectFormSource.indexOf('export default function StartProject'), 'ProjectField must be declared outside StartProject render');
+assert.doesNotMatch(projectFormSource, /const Field\s*=\s*\(/, 'Project form must not recreate field component identities during typing');
+function checkFooter(html, pathname) {
+  const footer = html.match(/<footer\b[^>]*class="[^"]*elqavon-site-footer[^"]*"[\s\S]*?<\/footer>/i)?.[0];
+  assert.ok(footer, `${pathname} must prerender the shared footer`);
+  assert.doesNotMatch(footer, /link\.path\.startsWith\(['"]mailto:/, `${pathname} footer must not expose raw route conditions`);
+  assert.doesNotMatch(footer, /\?\s*\([^)]*\)\s*:\s*\(/, `${pathname} footer must not expose a raw JSX conditional`);
+  for (const heading of footerHeadings) {
+    assert.equal(footer.split(`>${heading}<`).length - 1, 1, `${pathname} footer must render ${heading} exactly once`);
+  }
+  assert.match(footer, /href="mailto:hello@elqavon\.space"/, `${pathname} footer must provide the approved accessible email destination`);
+  assert.match(footer, /href="\/about"/, `${pathname} footer must provide its internal About route`);
+  assert.doesNotMatch(footer, /href="(?:undefined|null|#)"/, `${pathname} footer links must have real destinations`);
+}
+
+const vite = await createServer({
+  configFile: false,
+  root,
+  plugins: [react()],
+  resolve: { alias: { '@': path.join(root, 'src') } },
+  server: { middlewareMode: true },
+  appType: 'custom',
+});
+try {
+  const { default: Footer } = await vite.ssrLoadModule('/src/components/layout/Footer.jsx');
+  const renderedFooter = renderToStaticMarkup(React.createElement(StaticRouter, { location: '/' }, React.createElement(Footer)));
+  checkFooter(`<footer class="elqavon-site-footer">${renderedFooter}</footer>`, 'React-rendered footer');
+  for (const [label, destination] of [
+    ['About ELQAVON', '/about'], ['Mission and Vision', '/about'], ['Careers', '/careers'],
+    ['Partnership enquiries', '/contact?enquiry=partnership'], ['Software Engineering', '/capabilities/software-engineering'],
+    ['Banking Technology', '/capabilities/banking-financial-technology'], ['Cybersecurity', '/capabilities/cybersecurity-privacy-and-identity'],
+    ['AI and Automation', '/capabilities/artificial-intelligence-and-automation'], ['Cloud and Infrastructure', '/capabilities/cloud-data-and-infrastructure'],
+    ['Business Systems', '/portfolio'], ['Banking Solutions', '/portfolio'], ['Security Solutions', '/portfolio'],
+    ['Connected Infrastructure', '/portfolio'], ['All Products', '/portfolio'], ['Knowledge Centre', '/blog'],
+    ['Industry Guides', '/blog#knowledge-industries'], ['Product Information', '/portfolio'], ['Trust Centre', '/trust'],
+    ['Start a Project', '/start-a-project/'], ['Request a Quotation', '/contact?enquiry=quote'],
+    ['Request Consultation', '/contact?enquiry=custom_project'], ['Contact ELQAVON', '/contact'],
+  ]) {
+    assert.equal(renderedFooter.split(`>${label}<`).length - 1, 1, `Footer must render ${label} exactly once`);
+    assert.ok(renderedFooter.includes(`href="${destination}"`), `Footer ${label} must point to ${destination}`);
+  }
+} finally {
+  await vite.close();
+}
 
 const sitemap = await readFile(path.join(dist, 'sitemap.xml'), 'utf8');
 assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
