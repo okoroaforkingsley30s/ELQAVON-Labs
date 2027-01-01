@@ -19,11 +19,16 @@ const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 const Home = lazy(() => import('@/pages/Home'));
 const About = lazy(() => import('@/pages/About'));
 const Services = lazy(() => import('@/pages/Services'));
+const CapabilityDetail = lazy(() => import('@/pages/CapabilityDetail'));
 const Portfolio = lazy(() => import('@/pages/Portfolio'));
 const Careers = lazy(() => import('@/pages/Careers'));
 const Blog = lazy(() => import('@/pages/Blog'));
 const Contact = lazy(() => import('@/pages/Contact'));
+const StartProject = lazy(() => import('@/pages/StartProject'));
+const TrustCentre = lazy(() => import('@/pages/TrustCentre'));
 const ProductDetail = lazy(() => import('@/pages/ProductDetail'));
+const IndustryLanding = lazy(() => import('@/pages/IndustryLanding'));
+const InsightArticle = lazy(() => import('@/pages/InsightArticle'));
 const AdminLayout = lazy(() => import('@/components/layout/AdminLayout'));
 const AdminDashboard = lazy(() => import('@/pages/admin/Dashboard'));
 const AdminProjects = lazy(() => import('@/pages/admin/AdminProjects'));
@@ -72,11 +77,16 @@ const AuthenticatedApp = () => {
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
         <Route path="/services" element={<Services />} />
+        <Route path="/capabilities/:slug" element={<CapabilityDetail />} />
         <Route path="/portfolio" element={<Portfolio />} />
         <Route path="/careers" element={<Careers />} />
         <Route path="/blog" element={<Blog />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/start-a-project" element={<StartProject />} />
+        <Route path="/trust" element={<TrustCentre />} />
         <Route path="/products/:slug" element={<ProductDetail />} />
+        <Route path="/industries/:slug" element={<IndustryLanding />} />
+        <Route path="/insights/:slug" element={<InsightArticle />} />
       </Route>
 
       {/* Protected admin routes */}

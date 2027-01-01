@@ -42,6 +42,11 @@ const entityApi = (entityName) => {
       return data || [];
     },
     async create(values) {
+      if (entityName === 'ContactRequest') {
+        const { error } = await supabase.from(table).insert(values);
+        if (error) throw normalizeError(error);
+        return { delivered: true };
+      }
       const { data, error } = await supabase.from(table).insert(values).select().single();
       if (error) throw normalizeError(error);
       return data;
@@ -59,7 +64,8 @@ const entityApi = (entityName) => {
   };
 };
 
-const entities = new Proxy({}, { get: (_, name) => entityApi(name) });
+/** @type {Record<string, ReturnType<typeof entityApi>>} */
+const entities = new Proxy({}, { get: (_, name) => entityApi(String(name)) });
 
 export const appBackend = {
   entities,

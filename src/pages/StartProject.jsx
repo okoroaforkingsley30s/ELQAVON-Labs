@@ -1,0 +1,89 @@
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Check, Send } from 'lucide-react';
+import { toast } from 'sonner';
+import SEO from '@/components/SEO';
+import { appBackend } from '@/api/appBackend';
+import { COMPANY } from '@/config/company';
+
+const PROJECT_TYPES = [
+  'Custom software', 'Banking and financial technology', 'ERP', 'CRM', 'POS', 'Cybersecurity',
+  'AI and automation', 'Networking', 'Cloud and infrastructure', 'RMS and IoT',
+  'Hardware integration', 'Access and security', 'Digital transformation', 'Other', 'Not sure — request consultation',
+];
+const STEPS = ['Organisation', 'Project category', 'Requirements', 'Budget and timing', 'Review and submit'];
+const EMPTY = { name: '', company: '', email: '', phone: '', country: '', industry: '', organisation_type: '', project_type: '', challenge: '', outcome: '', existing_systems: '', technology: '', integrations: '', locations: '', users: '', additional: '', budget: '', currency: 'NGN', timeline: '', deployment: '', consultation: 'Remote', };
+const inputClass = 'mt-2 w-full rounded-lg border border-primary/15 bg-white px-3 py-3 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
+const labelClass = 'block text-sm font-semibold text-secondary';
+
+export default function StartProject() {
+  const [form, setForm] = useState(EMPTY);
+  const [step, setStep] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [honeypot, setHoneypot] = useState('');
+  const submittedAt = useRef(Date.now());
+  const update = (key, value) => setForm(current => ({ ...current, [key]: value }));
+
+  const validateStep = () => {
+    if (step === 0 && (!form.name.trim() || !form.company.trim() || !form.email.trim() || !form.country.trim() || !form.industry.trim() || !form.organisation_type)) return 'Complete the required organisation details.';
+    if (step === 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return 'Enter a valid business email address.';
+    if (step === 1 && !form.project_type) return 'Choose a project category or consultation option.';
+    if (step === 2 && (!form.challenge.trim() || !form.outcome.trim())) return 'Describe the business challenge and desired outcome.';
+    if (step === 3 && (!form.budget || !form.currency || !form.timeline || !form.deployment)) return 'Complete the budget and timing choices, including undecided options if needed.';
+    return '';
+  };
+  const next = () => { const error = validateStep(); if (error) toast.error(error); else setStep(value => Math.min(value + 1, STEPS.length - 1)); };
+
+  const submit = async event => {
+    event.preventDefault();
+    if (!consent) { toast.error('Please acknowledge the enquiry information before submitting.'); return; }
+    if (honeypot || Date.now() - submittedAt.current < 2500) { toast.error('Please review the project enquiry before submitting.'); return; }
+    setLoading(true);
+    const description = [
+      `Business challenge: ${form.challenge}`, `Desired outcome: ${form.outcome}`,
+      `Existing systems: ${form.existing_systems || 'Not specified'}`, `Required technology: ${form.technology || 'Not specified'}`,
+      `Integration requirements: ${form.integrations || 'Not specified'}`, `Locations: ${form.locations || 'Not specified'}`,
+      `Intended users: ${form.users || 'Not specified'}`, `Additional requirements: ${form.additional || 'Not specified'}`,
+      `Organisation type: ${form.organisation_type}`, `Currency: ${form.currency}`, `Deployment preference: ${form.deployment}`,
+      `Consultation preference: ${form.consultation}`,
+    ].join('\n');
+    try {
+      await appBackend.entities.ContactRequest.create({
+        name: form.name.trim(), company: form.company.trim(), email: form.email.trim(), phone: form.phone.trim(),
+        country: form.country.trim(), industry: form.industry.trim(), enquiry_type: 'project_request',
+        organisation_type: form.organisation_type, project_type: form.project_type, budget: form.budget, timeline: form.timeline, description,
+      });
+      toast.success(`Your project enquiry was saved. ELQAVON can now review it and respond to ${form.email}.`);
+      setForm(EMPTY); setConsent(false); setStep(0); submittedAt.current = Date.now();
+    } catch {
+      toast.error(`We could not confirm online delivery. Email ${COMPANY.email} to continue your enquiry.`);
+    } finally { setLoading(false); }
+  };
+
+  /** @param {{ name: keyof typeof form, label: string, required?: boolean, type?: string, placeholder?: string, children?: import('react').ReactNode }} props */
+  const Field = ({ name, label, required = false, type = 'text', placeholder = '', children = null }) => (
+    <label className={labelClass}>{label}{required && <span aria-hidden="true" className="text-accent"> *</span>}
+      {children || <input className={inputClass} name={name} type={type} value={form[name]} onChange={event => update(name, event.target.value)} placeholder={placeholder} required={required} maxLength={name === 'email' ? 254 : name === 'name' ? 120 : name === 'company' ? 160 : name === 'phone' ? 40 : name === 'budget' ? 100 : name === 'country' ? 100 : name === 'industry' || name === 'organisation_type' ? 120 : 160} autoComplete={name === 'email' ? 'email' : name === 'name' ? 'name' : name === 'company' ? 'organization' : undefined} />}
+    </label>
+  );
+
+  return <main className="min-h-screen bg-[#f7f5ef] px-4 pb-20 pt-28 text-secondary sm:px-6 lg:px-8">
+    <SEO />
+    <div className="mx-auto max-w-4xl">
+      <Link to="/contact/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> Contact ELQAVON</Link>
+      <header className="mt-8"><p className="text-xs font-bold uppercase tracking-[.2em] text-primary">Start a Project</p><h1 className="mt-3 font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">Tell us what you need to build.</h1><p className="mt-4 max-w-3xl leading-7 text-muted-foreground">Share enough context for ELQAVON to understand the organisation, business challenge and outcome you want to discuss. A project scope and next step are confirmed after review.</p></header>
+      <ol aria-label="Project enquiry progress" className="my-8 grid grid-cols-2 gap-2 sm:grid-cols-5">{STEPS.map((title, index) => <li key={title} aria-current={step === index ? 'step' : undefined} className={`rounded-lg border px-3 py-3 text-xs font-semibold sm:text-center ${index === step ? 'border-primary bg-primary text-white' : index < step ? 'border-accent/60 bg-white text-secondary' : 'border-primary/10 bg-white text-muted-foreground'}`}><span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/5">{index < step ? <Check aria-hidden="true" className="h-3 w-3" /> : index + 1}</span>{title}</li>)}</ol>
+      <form onSubmit={submit} className="rounded-2xl border border-primary/10 bg-white p-5 shadow-sm sm:p-8" noValidate>
+        <h2 className="font-heading text-2xl font-bold">{STEPS[step]}</h2>
+        {step === 0 && <div className="mt-6 grid gap-5 sm:grid-cols-2"><Field name="name" label="Full name" required /><Field name="company" label="Company name" required /><Field name="email" label="Business email" type="email" required /><Field name="phone" label="Telephone (optional)" type="tel" /><Field name="country" label="Country" required /><Field name="industry" label="Industry" required placeholder="For example, retail or financial services" /><Field name="organisation_type" label="Organisation type" required><select className={inputClass} value={form.organisation_type} onChange={event => update('organisation_type', event.target.value)}><option value="">Choose organisation type</option>{['Enterprise', 'Small or medium-sized business', 'Financial institution', 'Government or public institution', 'Healthcare provider', 'Education institution', 'Non-profit', 'Other'].map(item => <option key={item}>{item}</option>)}</select></Field></div>}
+        {step === 1 && <label className={`${labelClass} mt-6`}>Project category <select className={inputClass} value={form.project_type} onChange={event => update('project_type', event.target.value)}><option value="">Choose a category</option>{PROJECT_TYPES.map(item => <option key={item}>{item}</option>)}</select></label>}
+        {step === 2 && <div className="mt-6 grid gap-5"><Field name="challenge" label="Current business challenge" required><textarea className={`${inputClass} min-h-28`} maxLength={1500} value={form.challenge} onChange={event => update('challenge', event.target.value)} required /></Field><Field name="outcome" label="Desired business outcome" required><textarea className={`${inputClass} min-h-28`} maxLength={1500} value={form.outcome} onChange={event => update('outcome', event.target.value)} required /></Field><div className="grid gap-5 sm:grid-cols-2"><Field name="existing_systems" label="Existing systems (optional)" /><Field name="technology" label="Required technology (optional)" /><Field name="integrations" label="Integration requirements (optional)" /><Field name="locations" label="Number of locations (optional)" /><Field name="users" label="Intended users (optional)" /></div><Field name="additional" label="Additional requirements (optional)"><textarea className={`${inputClass} min-h-24`} maxLength={1000} value={form.additional} onChange={event => update('additional', event.target.value)} /></Field></div>}
+        {step === 3 && <div className="mt-6 grid gap-5 sm:grid-cols-2"><Field name="budget" label="Estimated budget or undecided" required placeholder="Enter a range or write Undecided" /><Field name="currency" label="Currency" required><select className={inputClass} value={form.currency} onChange={event => update('currency', event.target.value)}>{['NGN', 'USD', 'GBP', 'EUR', 'Other'].map(item => <option key={item}>{item}</option>)}</select></Field><Field name="timeline" label="Preferred timeline" required><select className={inputClass} value={form.timeline} onChange={event => update('timeline', event.target.value)}><option value="">Choose an option</option>{['Flexible — discuss during consultation', 'As soon as practical', 'Within 3 months', '3–6 months', '6–12 months', 'More than 12 months'].map(item => <option key={item}>{item}</option>)}</select></Field><Field name="deployment" label="Deployment preference" required><select className={inputClass} value={form.deployment} onChange={event => update('deployment', event.target.value)}><option value="">Choose an option</option>{['To be discussed', 'Cloud', 'On-premises', 'Hybrid', 'Not sure'].map(item => <option key={item}>{item}</option>)}</select></Field><Field name="consultation" label="Consultation preference"><select className={inputClass} value={form.consultation} onChange={event => update('consultation', event.target.value)}>{['Remote', 'In person — location to be discussed', 'Email first', 'No preference'].map(item => <option key={item}>{item}</option>)}</select></Field></div>}
+        {step === 4 && <div className="mt-5"><dl className="grid gap-4 rounded-xl bg-[#f7f5ef] p-5 sm:grid-cols-2">{[['Name', form.name], ['Company', form.company], ['Business email', form.email], ['Telephone', form.phone], ['Country', form.country], ['Industry', form.industry], ['Organisation type', form.organisation_type], ['Project category', form.project_type], ['Budget', `${form.budget} (${form.currency})`], ['Timeline', form.timeline], ['Deployment preference', form.deployment], ['Consultation preference', form.consultation], ['Business challenge', form.challenge], ['Desired outcome', form.outcome], ['Existing systems', form.existing_systems], ['Technology', form.technology], ['Integration requirements', form.integrations], ['Locations', form.locations], ['Intended users', form.users], ['Additional requirements', form.additional]].map(([label, value]) => <div key={label}><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt><dd className="mt-1 break-words text-sm">{value || 'Not provided'}</dd></div>)}</dl><p className="mt-5 text-sm leading-6 text-muted-foreground">Please do not include passwords, payment card information, confidential credentials or sensitive personal records. ELQAVON will use the details provided to review and respond to this project enquiry.</p><p className="mt-3 text-sm leading-6 text-muted-foreground">For current information about discussing trust, privacy and data handling, read the <Link to="/trust/" className="font-semibold text-primary underline">ELQAVON Trust Centre</Link>.</p><label className="mt-5 flex items-start gap-3 text-sm leading-6"><input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={consent} onChange={event => setConsent(event.target.checked)} required /><span>I acknowledge the information above and agree that ELQAVON may use these details to review and respond to my enquiry.</span></label><div className="pointer-events-none absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true"><label htmlFor="start-project-website">Leave this field blank</label><input id="start-project-website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={event => setHoneypot(event.target.value)} /></div></div>}
+        <div className="mt-8 flex flex-wrap justify-between gap-3 border-t border-primary/10 pt-5"><button type="button" disabled={step === 0 || loading} onClick={() => setStep(value => Math.max(0, value - 1))} className="rounded-lg border border-primary/20 px-4 py-3 text-sm font-semibold disabled:opacity-40">Back</button>{step < 4 ? <button type="button" onClick={next} className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-white">Continue <ArrowRight aria-hidden="true" className="h-4 w-4" /></button> : <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-bold text-secondary disabled:opacity-60">{loading ? 'Submitting…' : 'Submit project enquiry'} <Send aria-hidden="true" className="h-4 w-4" /></button>}</div>
+      </form>
+      <p className="mt-5 text-sm text-muted-foreground">Questions? Contact <a className="font-semibold text-primary underline" href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>. ELQAVON will confirm project fit, scope and commercial terms after reviewing your requirements.</p>
+    </div>
+  </main>;
+}

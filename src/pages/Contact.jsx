@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Send, Mail, Globe2, Building2, ClipboardCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,219 +11,140 @@ import { appBackend } from '@/api/appBackend';
 import { toast } from 'sonner';
 import { BRAND } from '@/config/brand';
 import { COMPANY } from '@/config/company';
+import { SHOWROOM_PRODUCTS } from '@/config/showroomProducts';
+import { INDUSTRY_CONTENT } from '@/config/industryContent';
+import { CAPABILITY_DETAILS } from '@/config/capabilityContent';
 
 const INITIAL_FORM = {
-  name: '',
-  company: '',
-  email: '',
-  phone: '',
-  budget: '',
-  project_type: '',
-  timeline: '',
-  description: '',
+  name: '', company: '', email: '', phone: '', country: '', industry: '', enquiry_type: 'general',
+  product_of_interest: '', budget: '', project_type: '', timeline: '', description: '',
 };
 
-const fadeUp = {
-  initial: { opacity: 0, y: 28 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true },
-  transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
-};
+const ENQUIRY_TYPES = [
+  ['general', 'General enquiry'], ['demo', 'Request a demo'], ['quote', 'Request a quote'],
+  ['catalogue', 'Request a catalogue'], ['product_information', 'Request product information'],
+  ['custom_project', 'Custom project discussion'],
+  ['partnership', 'Business partnership'], ['support', 'Technical support enquiry'],
+  ['privacy_request', 'Privacy or data protection enquiry'], ['security_report', 'Security report'],
+];
+const fadeUp = { initial: { opacity: 0, y: 28 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true }, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } };
+
+function makeFallbackHref(form) {
+  const product = SHOWROOM_PRODUCTS.find(item => item.slug === form.product_of_interest);
+  const subject = `${form.enquiry_type.replaceAll('_', ' ')}${product ? `: ${product.name}` : ''}`;
+  const body = [
+    `Name: ${form.name}`, `Company: ${form.company}`, `Email: ${form.email}`, `Telephone: ${form.phone}`,
+    `Country: ${form.country}`, `Industry: ${form.industry}`, `Product: ${product?.name || 'Not specified'}`,
+    `Enquiry type: ${form.enquiry_type}`, '', 'Project requirements:', form.description,
+  ].join('\n');
+  return `mailto:${COMPANY.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 export default function Contact() {
+  const [searchParams] = useSearchParams();
+  const startedAt = useRef(Date.now());
   const [form, setForm] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(false);
+  const [website, setWebsite] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [fallbackHref, setFallbackHref] = useState('');
 
-  const handleSubmit = async (event) => {
+  useEffect(() => {
+    const requestedProduct = searchParams.get('product') || '';
+    const requestedIndustry = searchParams.get('industry') || '';
+    const requestedType = searchParams.get('enquiry') || '';
+    const requestedCapability = CAPABILITY_DETAILS.find(item => item.slug === searchParams.get('capability'));
+    setForm(previous => ({
+      ...previous,
+      product_of_interest: SHOWROOM_PRODUCTS.some(item => item.slug === requestedProduct) ? requestedProduct : previous.product_of_interest,
+      industry: INDUSTRY_CONTENT.some(item => item.slug === requestedIndustry) ? requestedIndustry : previous.industry,
+      enquiry_type: ENQUIRY_TYPES.some(([value]) => value === requestedType) ? requestedType : previous.enquiry_type,
+      description: requestedCapability ? `Capability of interest: ${requestedCapability.name}.\n\nPlease describe the business challenge and requirements you would like to discuss.` : previous.description,
+    }));
+  }, [searchParams]);
+
+  const update = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
+  const industryName = slug => INDUSTRY_CONTENT.find(item => item.slug === slug)?.name || slug;
+  const selectedProduct = SHOWROOM_PRODUCTS.find(item => item.slug === form.product_of_interest);
+
+  const handleSubmit = async event => {
     event.preventDefault();
-    if (!form.name || !form.email || !form.description) {
-      toast.error('Please fill in the required fields.');
+    setFallbackHref('');
+    if (website) {
+      toast.error('The request could not be submitted. Email ELQAVON if you need help.');
       return;
     }
-
+    if (Date.now() - startedAt.current < 2500) {
+      toast.error('Please review the form before submitting.');
+      return;
+    }
+    if (!consent) {
+      toast.error('Please confirm that ELQAVON may use these details to respond to your enquiry.');
+      return;
+    }
     setLoading(true);
     try {
-      await appBackend.entities.ContactRequest.create(form);
-      toast.success(`Thank you for contacting ${BRAND.displayName}. Your message has been received and our team will respond as soon as possible.`);
+      const submission = {
+        ...form,
+        product_of_interest: selectedProduct?.name || '',
+        industry: industryName(form.industry),
+        project_type: form.project_type || (selectedProduct ? 'product_enquiry' : form.enquiry_type),
+        description: `${form.description.trim()}\n\nEnquiry type: ${form.enquiry_type}${selectedProduct ? `\nProduct: ${selectedProduct.name}` : ''}`,
+      };
+      await appBackend.entities.ContactRequest.create(submission);
+      toast.success(`Your enquiry was saved. ELQAVON can now review it and respond to ${form.email}.`);
       setForm(INITIAL_FORM);
-    } catch (error) {
-      console.error('Contact request submission failed', error);
-      toast.error('Your message could not be sent. Please try again or contact us by email.');
+      setConsent(false);
+      startedAt.current = Date.now();
+    } catch {
+      setFallbackHref(makeFallbackHref(form));
+      toast.error('The online enquiry could not be delivered. Use the email fallback below to contact ELQAVON.');
     } finally {
       setLoading(false);
     }
   };
 
-  const update = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
-
   const contactDetails = [
-    {
-      icon: Mail,
-      label: 'Email',
-      value: COMPANY.email,
-      href: `mailto:${COMPANY.email}`,
-    },
-    {
-      icon: Globe2,
-      label: 'Website',
-      value: COMPANY.website.replace('https://', ''),
-      href: COMPANY.website,
-    },
-    {
-      icon: Building2,
-      label: 'Company',
-      value: COMPANY.legalName,
-    },
-    {
-      icon: ClipboardCheck,
-      label: 'Project Review',
-      value: 'Requirements reviewed by our engineering team',
-    },
+    { icon: Mail, label: 'Email', value: COMPANY.email, href: `mailto:${COMPANY.email}` },
+    { icon: Globe2, label: 'Website', value: COMPANY.website.replace('https://', ''), href: COMPANY.website },
+    { icon: Building2, label: 'Company', value: BRAND.name },
+    { icon: ClipboardCheck, label: 'Enquiry handling', value: 'Requests are available to authorized administrators for follow-up' },
   ];
 
   return (
     <div className="pt-20">
-      <section className="page-hero relative overflow-hidden py-24 lg:py-32">
-        <div className="absolute inset-0 grid-pattern opacity-35" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div {...fadeUp} className="space-y-6 max-w-4xl">
-            <span className="inline-block font-mono text-xs font-medium tracking-widest uppercase text-primary px-3 py-1 rounded-full border border-primary/20 bg-primary/5">
-              Contact
-            </span>
-            <h1 className="font-heading font-extrabold text-4xl md:text-5xl lg:text-6xl tracking-tighter text-secondary">
-              Start a Project With {BRAND.displayName}
-            </h1>
-            <p className="text-muted-foreground text-base lg:text-lg leading-relaxed max-w-3xl">
-              Tell us about the system, platform or digital challenge your organisation is working on. Our team will
-              review your requirements and determine the most suitable next step.
-            </p>
-          </motion.div>
-        </div>
-      </section>
+      <section className="page-hero relative overflow-hidden py-24 lg:py-32"><div className="absolute inset-0 grid-pattern opacity-35" /><div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><motion.div {...fadeUp} className="max-w-4xl space-y-6"><span className="inline-block rounded-full border border-primary/20 bg-primary/5 px-3 py-1 font-mono text-xs font-medium uppercase tracking-widest text-primary">Contact ELQAVON</span><h1 className="font-heading text-4xl font-extrabold tracking-tighter text-secondary md:text-5xl lg:text-6xl">Start a technology conversation</h1><p className="max-w-3xl text-base leading-relaxed text-muted-foreground lg:text-lg">Share the organization, workflow and outcome you want to discuss. ELQAVON will review the request; availability and project acceptance are confirmed separately.</p></motion.div></div></section>
 
-      <section className="pb-24 lg:pb-32">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-12">
-            <motion.aside {...fadeUp} className="lg:col-span-2">
-              <div className="rounded-2xl bg-secondary text-secondary-foreground p-7 lg:p-9">
-                <h2 className="font-heading font-bold text-xl text-white">Project Contact</h2>
-                <p className="text-sm text-white/60 leading-relaxed mt-3">
-                  Share enough context for us to understand the organisation, operational need and intended outcome.
-                </p>
-                <div className="space-y-5 mt-8">
-                  {contactDetails.map(item => (
-                    <div key={item.label} className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                        <item.icon className="w-4 h-4 text-accent" />
-                      </div>
-                      <div>
-                        <p className="text-xs text-white/50">{item.label}</p>
-                        {item.href ? (
-                          <a href={item.href} className="text-sm font-medium text-white hover:text-accent transition-colors">
-                            {item.value}
-                          </a>
-                        ) : (
-                          <p className="text-sm font-medium text-white">{item.value}</p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </motion.aside>
+      <section className="pb-24 lg:pb-32"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><div className="grid grid-cols-1 gap-8 lg:grid-cols-5 lg:gap-12">
+        <motion.aside {...fadeUp} className="lg:col-span-2"><div className="rounded-2xl bg-secondary p-7 text-secondary-foreground lg:p-9"><h2 className="font-heading text-xl font-bold text-white">Contact ELQAVON</h2><p className="mt-3 text-sm leading-relaxed text-white/70">Use the form for a product, quotation, catalogue or project enquiry.</p><div className="mt-8 space-y-5">{contactDetails.map(item => <div key={item.label} className="flex items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10"><item.icon aria-hidden="true" className="h-4 w-4 text-accent" /></div><div><p className="text-xs text-white/55">{item.label}</p>{item.href ? <a href={item.href} className="text-sm font-medium text-white hover:text-accent">{item.value}</a> : <p className="text-sm font-medium text-white">{item.value}</p>}</div></div>)}</div></div></motion.aside>
 
-            <motion.div
-              initial={{ opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="lg:col-span-3"
-            >
-              <form onSubmit={handleSubmit} className="glass rounded-2xl p-6 lg:p-10 space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="contact-name" className="text-xs font-mono tracking-wide uppercase text-muted-foreground">Name *</Label>
-                    <Input id="contact-name" autoComplete="name" placeholder="Your name" value={form.name} onChange={event => update('name', event.target.value)} required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="contact-company" className="text-xs font-mono tracking-wide uppercase text-muted-foreground">Organisation</Label>
-                    <Input id="contact-company" autoComplete="organization" placeholder="Organisation name" value={form.company} onChange={event => update('company', event.target.value)} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="contact-email" className="text-xs font-mono tracking-wide uppercase text-muted-foreground">Email *</Label>
-                    <Input id="contact-email" type="email" autoComplete="email" placeholder="you@organisation.com" value={form.email} onChange={event => update('email', event.target.value)} required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="contact-phone" className="text-xs font-mono tracking-wide uppercase text-muted-foreground">Phone</Label>
-                    <Input id="contact-phone" type="tel" autoComplete="tel" placeholder="+234..." value={form.phone} onChange={event => update('phone', event.target.value)} />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-xs font-mono tracking-wide uppercase text-muted-foreground">Project Type</Label>
-                    <Select value={form.project_type} onValueChange={value => update('project_type', value)}>
-                      <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="enterprise_software">Enterprise software</SelectItem>
-                        <SelectItem value="erp_workflow">ERP and workflow automation</SelectItem>
-                        <SelectItem value="fintech">Fintech infrastructure</SelectItem>
-                        <SelectItem value="ai_automation">AI and intelligent automation</SelectItem>
-                        <SelectItem value="cloud_integration">Cloud integration</SelectItem>
-                        <SelectItem value="digital_transformation">Digital transformation</SelectItem>
-                        <SelectItem value="custom_software">Custom software development</SelectItem>
-                        <SelectItem value="consultation">Technical consultation</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs font-mono tracking-wide uppercase text-muted-foreground">Budget Stage</Label>
-                    <Select value={form.budget} onValueChange={value => update('budget', value)}>
-                      <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="needs_estimate">Requesting an estimate</SelectItem>
-                        <SelectItem value="budget_defined">Budget already defined</SelectItem>
-                        <SelectItem value="discovery_first">Discovery required first</SelectItem>
-                        <SelectItem value="discuss">Prefer to discuss</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs font-mono tracking-wide uppercase text-muted-foreground">Timeline</Label>
-                    <Select value={form.timeline} onValueChange={value => update('timeline', value)}>
-                      <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="planning">Planning stage</SelectItem>
-                        <SelectItem value="1_3_months">1–3 months</SelectItem>
-                        <SelectItem value="3_6_months">3–6 months</SelectItem>
-                        <SelectItem value="6_plus_months">6+ months</SelectItem>
-                        <SelectItem value="discuss">To be discussed</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="contact-description" className="text-xs font-mono tracking-wide uppercase text-muted-foreground">Project Description *</Label>
-                  <Textarea
-                    id="contact-description"
-                    placeholder="Describe the operational challenge, intended users, required outcomes and any existing systems..."
-                    value={form.description}
-                    onChange={event => update('description', event.target.value)}
-                    className="min-h-[150px]"
-                    required
-                  />
-                </div>
-
-                <Button type="submit" disabled={loading} className="w-full font-semibold py-6 group">
-                  {loading ? 'Sending...' : 'Send Project Brief'}
-                  <Send className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </form>
-            </motion.div>
+        <motion.div {...fadeUp} transition={{ ...fadeUp.transition, delay: 0.1 }} className="lg:col-span-3"><form onSubmit={handleSubmit} className="glass space-y-6 rounded-2xl p-6 lg:p-10" noValidate={false}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-2"><Label htmlFor="contact-name">Name *</Label><Input id="contact-name" name="name" autoComplete="name" maxLength={120} value={form.name} onChange={event => update('name', event.target.value)} required /></div>
+            <div className="space-y-2"><Label htmlFor="contact-company">Company</Label><Input id="contact-company" name="company" autoComplete="organization" maxLength={160} value={form.company} onChange={event => update('company', event.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="contact-email">Email *</Label><Input id="contact-email" name="email" type="email" autoComplete="email" maxLength={254} value={form.email} onChange={event => update('email', event.target.value)} required /></div>
+            <div className="space-y-2"><Label htmlFor="contact-phone">Telephone</Label><Input id="contact-phone" name="phone" type="tel" autoComplete="tel" maxLength={40} value={form.phone} onChange={event => update('phone', event.target.value)} /></div>
           </div>
-        </div>
-      </section>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2"><label htmlFor="contact-country" className="text-sm font-medium leading-none">Country</label><input id="contact-country" name="country" autoComplete="country-name" maxLength={100} value={form.country} onChange={event => update('country', event.target.value)} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" /></div>
+            <div className="space-y-2"><label htmlFor="contact-industry" className="text-sm font-medium leading-none">Industry</label><select id="contact-industry" aria-label="Industry" value={form.industry} onChange={event => update('industry', event.target.value)} className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"><option value="">Choose an industry</option>{INDUSTRY_CONTENT.map(item => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></div>
+            <div className="space-y-2"><Label>Enquiry type *</Label><Select value={form.enquiry_type} onValueChange={value => update('enquiry_type', value)}><SelectTrigger aria-label="Enquiry type"><SelectValue /></SelectTrigger><SelectContent>{ENQUIRY_TYPES.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-2"><Label>Product of interest</Label><Select value={form.product_of_interest} onValueChange={value => update('product_of_interest', value)}><SelectTrigger aria-label="Product of interest"><SelectValue placeholder="Choose a product or service" /></SelectTrigger><SelectContent>{SHOWROOM_PRODUCTS.map(item => <SelectItem key={item.slug} value={item.slug}>{item.name}</SelectItem>)}</SelectContent></Select></div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label>Project type</Label><Select value={form.project_type} onValueChange={value => update('project_type', value)}><SelectTrigger aria-label="Project type"><SelectValue placeholder="Optional" /></SelectTrigger><SelectContent><SelectItem value="enterprise_software">Enterprise software</SelectItem><SelectItem value="erp_workflow">ERP and workflow</SelectItem><SelectItem value="fintech">Fintech infrastructure</SelectItem><SelectItem value="ai_automation">AI and automation</SelectItem><SelectItem value="cloud_integration">Cloud integration</SelectItem><SelectItem value="digital_transformation">Digital transformation</SelectItem><SelectItem value="custom_software">Custom software</SelectItem><SelectItem value="consultation">Technical consultation</SelectItem><SelectItem value="product_enquiry">Product enquiry</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label htmlFor="contact-budget">Budget or quotation context</Label><Input id="contact-budget" maxLength={120} value={form.budget} onChange={event => update('budget', event.target.value)} placeholder="Optional; no price commitment is implied" /></div></div>
+
+          <div className="space-y-2"><Label htmlFor="contact-description">Project requirements *</Label><Textarea id="contact-description" name="description" maxLength={5000} placeholder="Describe the current process, intended users, relevant systems, constraints and outcomes..." value={form.description} onChange={event => update('description', event.target.value)} className="min-h-[160px]" required /></div>
+
+          <div className="pointer-events-none absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true"><Label htmlFor="contact-website">Leave this field blank</Label><Input id="contact-website" tabIndex={-1} autoComplete="off" value={website} onChange={event => setWebsite(event.target.value)} /></div>
+
+          <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-muted-foreground"><input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={consent} onChange={event => setConsent(event.target.checked)} required /><span>I agree that ELQAVON may use these details to review and respond to this enquiry. I will not include passwords, payment card data or other sensitive credentials.</span></label>
+          <p className="text-xs leading-5 text-muted-foreground">ELQAVON will use these details to review and respond to your enquiry. Please do not include passwords, payment card information or sensitive personal records.</p>
+          <Button type="submit" disabled={loading} className="group w-full py-6 font-semibold">{loading ? 'Submitting...' : 'Send enquiry'}<Send aria-hidden="true" className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" /></Button>
+          {fallbackHref && <div role="alert" className="rounded-lg border border-accent/40 bg-white p-4 text-sm leading-6"><p>The online form did not deliver your message. Use this email fallback instead.</p><a className="mt-2 inline-block font-bold text-primary underline" href={fallbackHref}>Email ELQAVON about this enquiry</a></div>}
+        </form></motion.div>
+      </div></div></section>
     </div>
   );
 }

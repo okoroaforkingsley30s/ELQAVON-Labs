@@ -12,6 +12,11 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const isShowroom = location.pathname === '/';
+  const normalizedPath = location.pathname.replace(/\/$/, '') || '/';
+  const activePath = normalizedPath.startsWith('/capabilities/') ? '/services'
+    : normalizedPath.startsWith('/products/') ? '/portfolio'
+      : normalizedPath.startsWith('/industries/') || normalizedPath.startsWith('/insights/') ? '/blog'
+        : normalizedPath.startsWith('/start-a-project') ? '/contact' : normalizedPath;
   const transparent = isShowroom && !scrolled;
 
   useEffect(() => {
@@ -28,7 +33,7 @@ export default function Navbar() {
   return (
     <nav
       aria-label="Primary navigation"
-      className={isShowroom ? 'showroom-navbar' : 'elqavon-site-nav fixed inset-x-0 top-0 z-50 border-b border-secondary/10 bg-white/90 text-foreground shadow-[0_12px_40px_rgba(7,20,38,0.08)] backdrop-blur-2xl transition-all duration-500 ease-expo'}
+      className={isShowroom ? `showroom-navbar${scrolled ? ' is-scrolled' : ''}` : 'elqavon-site-nav fixed inset-x-0 top-0 z-50 border-b border-secondary/10 bg-white/90 text-foreground shadow-[0_12px_40px_rgba(7,20,38,0.08)] backdrop-blur-2xl transition-all duration-500 ease-expo'}
     >
       <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8${isShowroom ? ' showroom-navbar-inner' : ''}`}>
         <div className={`flex h-[72px] items-center justify-between lg:h-20${isShowroom ? ' showroom-navbar-row' : ''}`}>
@@ -43,7 +48,7 @@ export default function Navbar() {
 
           <div className={`hidden items-center gap-0.5 lg:flex${isShowroom ? ' showroom-navigation' : ''}`}>
             {NAVIGATION.map(link => {
-              const active = location.pathname === link.path;
+              const active = activePath === link.path;
               return (
                 <Link
                   key={link.path}
@@ -66,7 +71,7 @@ export default function Navbar() {
           </div>
 
           <div className={`hidden items-center gap-2.5 lg:flex${isShowroom ? ' showroom-nav-cta' : ''}`}>
-            <Link to="/contact">
+            <Link to="/start-a-project/">
               <Button className="group h-10 rounded-full bg-primary px-5 text-sm font-semibold text-white hover:bg-primary/90">
                 Start a Project
                 <ArrowUpRight className="ml-1.5 h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -103,16 +108,17 @@ export default function Navbar() {
                   key={link.path}
                   to={link.path}
                   className={`block rounded-xl px-4 py-3 text-sm font-medium transition ${
-                    location.pathname === link.path
+                    activePath === link.path
                       ? 'bg-primary/10 text-primary'
                       : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                   }`}
+                  aria-current={activePath === link.path ? 'page' : undefined}
                 >
                   {link.label}
                 </Link>
               ))}
               <div className="space-y-2 pt-3">
-                <Link to="/contact">
+                <Link to="/start-a-project/">
                   <Button className="w-full rounded-xl bg-primary font-semibold text-white">
                     Start a Project
                   </Button>
