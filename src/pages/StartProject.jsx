@@ -1,17 +1,17 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Send } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Copy, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import SEO from '@/components/SEO';
-import { appBackend } from '@/api/appBackend';
 import { COMPANY } from '@/config/company';
+import { EMAIL_DESTINATIONS, makeMailto, MAILTO_PRACTICAL_LIMIT, copyText } from '@/lib/emailDrafts';
 
 const PROJECT_TYPES = [
   'Custom software', 'Banking and financial technology', 'ERP', 'CRM', 'POS', 'Cybersecurity',
   'AI and automation', 'Networking', 'Cloud and infrastructure', 'RMS and IoT',
   'Hardware integration', 'Access and security', 'Digital transformation', 'Other', 'Not sure — request consultation',
 ];
-const STEPS = ['Organisation', 'Project category', 'Requirements', 'Budget and timing', 'Review and submit'];
+const STEPS = ['Organisation', 'Project category', 'Requirements', 'Budget and timing', 'Review and send'];
 const EMPTY = { name: '', company: '', email: '', phone: '', country: '', industry: '', organisation_type: '', project_type: '', challenge: '', outcome: '', existing_systems: '', technology: '', integrations: '', locations: '', users: '', additional: '', budget: '', currency: 'NGN', timeline: '', deployment: '', consultation: 'Remote', };
 const inputClass = 'mt-2 w-full rounded-lg border border-primary/15 bg-white px-3 py-3 text-sm text-secondary outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
 const labelClass = 'block text-sm font-semibold text-secondary';
@@ -27,10 +27,10 @@ function ProjectField({ name, label, required = false, type = 'text', placeholde
 export default function StartProject() {
   const [form, setForm] = useState(EMPTY);
   const [step, setStep] = useState(0);
-  const [loading, setLoading] = useState(false);
   const [consent, setConsent] = useState(false);
   const [honeypot, setHoneypot] = useState('');
-  const submittedAt = useRef(Date.now());
+  const [emailDraft, setEmailDraft] = useState(null);
+  const [draftTooLong, setDraftTooLong] = useState(false);
   const update = (key, value) => setForm(current => ({ ...current, [key]: value }));
 
   const validateStep = () => {
@@ -43,30 +43,40 @@ export default function StartProject() {
   };
   const next = () => { const error = validateStep(); if (error) toast.error(error); else setStep(value => Math.min(value + 1, STEPS.length - 1)); };
 
-  const submit = async event => {
+  const submit = event => {
     event.preventDefault();
+    setEmailDraft(null);
+    setDraftTooLong(false);
     if (!consent) { toast.error('Please acknowledge the enquiry information before submitting.'); return; }
-    if (honeypot || Date.now() - submittedAt.current < 2500) { toast.error('Please review the project enquiry before submitting.'); return; }
-    setLoading(true);
-    const description = [
+    if (honeypot) { toast.error('Please review the project enquiry before continuing.'); return; }
+    const body = [
+      'ELQAVON PROJECT BRIEF', '', `Name: ${form.name.trim()}`, `Company: ${form.company.trim()}`,
+      `Email: ${form.email.trim()}`, `Telephone: ${form.phone.trim() || 'Not provided'}`,
+      `Country: ${form.country.trim()}`, `Industry: ${form.industry.trim()}`,
+      `Organisation type: ${form.organisation_type}`, `Project category: ${form.project_type}`,
+      `Budget: ${form.budget} (${form.currency})`, `Preferred timeline: ${form.timeline}`,
+      `Deployment preference: ${form.deployment}`, `Consultation preference: ${form.consultation}`, '',
       `Business challenge: ${form.challenge}`, `Desired outcome: ${form.outcome}`,
-      `Existing systems: ${form.existing_systems || 'Not specified'}`, `Required technology: ${form.technology || 'Not specified'}`,
-      `Integration requirements: ${form.integrations || 'Not specified'}`, `Locations: ${form.locations || 'Not specified'}`,
-      `Intended users: ${form.users || 'Not specified'}`, `Additional requirements: ${form.additional || 'Not specified'}`,
-      `Organisation type: ${form.organisation_type}`, `Currency: ${form.currency}`, `Deployment preference: ${form.deployment}`,
-      `Consultation preference: ${form.consultation}`,
+      `Existing systems: ${form.existing_systems || 'Not specified'}`,
+      `Required technology: ${form.technology || 'Not specified'}`,
+      `Integration requirements: ${form.integrations || 'Not specified'}`,
+      `Locations: ${form.locations || 'Not specified'}`, `Intended users: ${form.users || 'Not specified'}`,
+      `Additional requirements: ${form.additional || 'Not specified'}`,
     ].join('\n');
+    const subject = `Project enquiry: ${form.company.trim() || form.name.trim()}`;
+    const href = makeMailto(EMAIL_DESTINATIONS.project, subject, body);
+    setEmailDraft({ body, href });
+    setDraftTooLong(href.length > MAILTO_PRACTICAL_LIMIT);
+    toast.success('Your project brief is ready. Review it and send it from your email application.');
+  };
+
+  const copyBrief = async () => {
     try {
-      await appBackend.entities.ContactRequest.create({
-        name: form.name.trim(), company: form.company.trim(), email: form.email.trim(), phone: form.phone.trim(),
-        country: form.country.trim(), industry: form.industry.trim(), enquiry_type: 'project_request',
-        organisation_type: form.organisation_type, project_type: form.project_type, budget: form.budget, timeline: form.timeline, description,
-      });
-      toast.success(`Your project enquiry was saved. ELQAVON can now review it and respond to ${form.email}.`);
-      setForm(EMPTY); setConsent(false); setStep(0); submittedAt.current = Date.now();
+      await copyText(emailDraft.body);
+      toast.success('Project brief copied. Paste it into an email to ELQAVON.');
     } catch {
-      toast.error(`We could not confirm online delivery. Email ${COMPANY.email} to continue your enquiry.`);
-    } finally { setLoading(false); }
+      toast.error('Copy is unavailable in this browser. Select and copy the project brief below.');
+    }
   };
 
   return <main className="min-h-screen bg-[#f7f5ef] px-4 pb-20 pt-28 text-secondary sm:px-6 lg:px-8">
@@ -81,8 +91,18 @@ export default function StartProject() {
         {step === 1 && <label className={`${labelClass} mt-6`}>Project category <select className={inputClass} value={form.project_type} onChange={event => update('project_type', event.target.value)}><option value="">Choose a category</option>{PROJECT_TYPES.map(item => <option key={item}>{item}</option>)}</select></label>}
         {step === 2 && <div className="mt-6 grid gap-5"><ProjectField name="challenge" label="Current business challenge" required><textarea className={`${inputClass} min-h-28`} maxLength={1500} value={form.challenge} onChange={event => update('challenge', event.target.value)} required /></ProjectField><ProjectField name="outcome" label="Desired business outcome" required><textarea className={`${inputClass} min-h-28`} maxLength={1500} value={form.outcome} onChange={event => update('outcome', event.target.value)} required /></ProjectField><div className="grid gap-5 sm:grid-cols-2"><ProjectField name="existing_systems" label="Existing systems (optional)" value={form.existing_systems} onChange={event => update('existing_systems', event.target.value)} /><ProjectField name="technology" label="Required technology (optional)" value={form.technology} onChange={event => update('technology', event.target.value)} /><ProjectField name="integrations" label="Integration requirements (optional)" value={form.integrations} onChange={event => update('integrations', event.target.value)} /><ProjectField name="locations" label="Number of locations (optional)" value={form.locations} onChange={event => update('locations', event.target.value)} /><ProjectField name="users" label="Intended users (optional)" value={form.users} onChange={event => update('users', event.target.value)} /></div><ProjectField name="additional" label="Additional requirements (optional)"><textarea className={`${inputClass} min-h-24`} maxLength={1000} value={form.additional} onChange={event => update('additional', event.target.value)} /></ProjectField></div>}
         {step === 3 && <div className="mt-6 grid gap-5 sm:grid-cols-2"><ProjectField name="budget" label="Estimated budget or undecided" required placeholder="Enter a range or write Undecided" value={form.budget} onChange={event => update('budget', event.target.value)} /><ProjectField name="currency" label="Currency" required><select className={inputClass} value={form.currency} onChange={event => update('currency', event.target.value)}>{['NGN', 'USD', 'GBP', 'EUR', 'Other'].map(item => <option key={item}>{item}</option>)}</select></ProjectField><ProjectField name="timeline" label="Preferred timeline" required><select className={inputClass} value={form.timeline} onChange={event => update('timeline', event.target.value)}><option value="">Choose an option</option>{['Flexible — discuss during consultation', 'As soon as practical', 'Within 3 months', '3–6 months', '6–12 months', 'More than 12 months'].map(item => <option key={item}>{item}</option>)}</select></ProjectField><ProjectField name="deployment" label="Deployment preference" required><select className={inputClass} value={form.deployment} onChange={event => update('deployment', event.target.value)}><option value="">Choose an option</option>{['To be discussed', 'Cloud', 'On-premises', 'Hybrid', 'Not sure'].map(item => <option key={item}>{item}</option>)}</select></ProjectField><ProjectField name="consultation" label="Consultation preference"><select className={inputClass} value={form.consultation} onChange={event => update('consultation', event.target.value)}>{['Remote', 'In person — location to be discussed', 'Email first', 'No preference'].map(item => <option key={item}>{item}</option>)}</select></ProjectField></div>}
-        {step === 4 && <div className="mt-5"><dl className="grid gap-4 rounded-xl bg-[#f7f5ef] p-5 sm:grid-cols-2">{[['Name', form.name], ['Company', form.company], ['Business email', form.email], ['Telephone', form.phone], ['Country', form.country], ['Industry', form.industry], ['Organisation type', form.organisation_type], ['Project category', form.project_type], ['Budget', `${form.budget} (${form.currency})`], ['Timeline', form.timeline], ['Deployment preference', form.deployment], ['Consultation preference', form.consultation], ['Business challenge', form.challenge], ['Desired outcome', form.outcome], ['Existing systems', form.existing_systems], ['Technology', form.technology], ['Integration requirements', form.integrations], ['Locations', form.locations], ['Intended users', form.users], ['Additional requirements', form.additional]].map(([label, value]) => <div key={label}><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt><dd className="mt-1 break-words text-sm">{value || 'Not provided'}</dd></div>)}</dl><p className="mt-5 text-sm leading-6 text-muted-foreground">Please do not include passwords, payment card information, confidential credentials or sensitive personal records. ELQAVON will use the details provided to review and respond to this project enquiry.</p><p className="mt-3 text-sm leading-6 text-muted-foreground">For current information about discussing trust, privacy and data handling, read the <Link to="/trust/" className="font-semibold text-primary underline">ELQAVON Trust Centre</Link>.</p><label className="mt-5 flex items-start gap-3 text-sm leading-6"><input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={consent} onChange={event => setConsent(event.target.checked)} required /><span>I acknowledge the information above and agree that ELQAVON may use these details to review and respond to my enquiry.</span></label><div className="pointer-events-none absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true"><label htmlFor="start-project-website">Leave this field blank</label><input id="start-project-website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={event => setHoneypot(event.target.value)} /></div></div>}
-        <div className="mt-8 flex flex-wrap justify-between gap-3 border-t border-primary/10 pt-5"><button type="button" disabled={step === 0 || loading} onClick={() => setStep(value => Math.max(0, value - 1))} className="rounded-lg border border-primary/20 px-4 py-3 text-sm font-semibold disabled:opacity-40">Back</button>{step < 4 ? <button type="button" onClick={next} className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-white">Continue <ArrowRight aria-hidden="true" className="h-4 w-4" /></button> : <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-bold text-secondary disabled:opacity-60">{loading ? 'Submitting…' : 'Submit project enquiry'} <Send aria-hidden="true" className="h-4 w-4" /></button>}</div>
+        {step === 4 && <div className="mt-5">
+          <div className="mb-4 flex flex-wrap gap-2" aria-label="Edit project brief">
+            {['Organisation', 'Project category', 'Requirements', 'Budget and timing'].map((label, index) => <button key={label} type="button" onClick={() => setStep(index)} className="rounded-lg border border-primary/20 px-3 py-2 text-xs font-semibold hover:border-primary">Edit {label.toLowerCase()}</button>)}
+          </div>
+          <dl className="grid gap-4 rounded-xl bg-[#f7f5ef] p-5 sm:grid-cols-2">{[['Name', form.name], ['Company', form.company], ['Business email', form.email], ['Telephone', form.phone], ['Country', form.country], ['Industry', form.industry], ['Organisation type', form.organisation_type], ['Project category', form.project_type], ['Budget', `${form.budget} (${form.currency})`], ['Timeline', form.timeline], ['Deployment preference', form.deployment], ['Consultation preference', form.consultation], ['Business challenge', form.challenge], ['Desired outcome', form.outcome], ['Existing systems', form.existing_systems], ['Technology', form.technology], ['Integration requirements', form.integrations], ['Locations', form.locations], ['Intended users', form.users], ['Additional requirements', form.additional]].map(([label, value]) => <div key={label}><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt><dd className="mt-1 break-words text-sm">{value || 'Not provided'}</dd></div>)}</dl>
+          <p className="mt-5 text-sm leading-6 text-muted-foreground">Please do not include passwords, payment card information, confidential credentials or sensitive personal records. ELQAVON will use the details provided to review and respond to this project enquiry.</p>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">For current information about discussing trust, privacy and data handling, read the <Link to="/trust/" className="font-semibold text-primary underline">ELQAVON Trust Centre</Link>.</p>
+          <label className="mt-5 flex items-start gap-3 text-sm leading-6"><input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={consent} onChange={event => setConsent(event.target.checked)} required /><span>I acknowledge the information above and agree that ELQAVON may use these details to review and respond to my enquiry.</span></label>
+          <div className="pointer-events-none absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true"><label htmlFor="start-project-website">Leave this field blank</label><input id="start-project-website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={event => setHoneypot(event.target.value)} /></div>
+          {emailDraft && <div role="status" className="mt-5 space-y-3 rounded-lg border border-primary/20 bg-white p-4 text-sm leading-6"><p>Your project brief is ready. Send it to ELQAVON using your preferred email application. ELQAVON has not received it until you send it.</p>{draftTooLong ? <><p>This brief is too long to reliably open as a prefilled email. Copy it and paste it into a new message to <a className="font-semibold text-primary underline" href={`mailto:${EMAIL_DESTINATIONS.project}`}>{EMAIL_DESTINATIONS.project}</a>.</p><button type="button" onClick={copyBrief} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-bold text-white"><Copy aria-hidden="true" className="h-4 w-4" />Copy project brief</button><pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#f7f5ef] p-3 text-xs">{emailDraft.body}</pre></> : <div className="flex flex-wrap gap-3"><a href={emailDraft.href} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-bold text-white"><Send aria-hidden="true" className="h-4 w-4" />Send via Email</a><button type="button" onClick={copyBrief} className="inline-flex items-center gap-2 rounded-lg border border-primary/20 px-4 py-3 text-sm font-bold"><Copy aria-hidden="true" className="h-4 w-4" />Copy Project Brief</button></div>}</div>}
+        </div>}
+        <div className="mt-8 flex flex-wrap justify-between gap-3 border-t border-primary/10 pt-5"><button type="button" disabled={step === 0} onClick={() => setStep(value => Math.max(0, value - 1))} className="rounded-lg border border-primary/20 px-4 py-3 text-sm font-semibold disabled:opacity-40">Back</button>{step < 4 ? <button type="button" onClick={next} className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-white">Continue <ArrowRight aria-hidden="true" className="h-4 w-4" /></button> : <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-bold text-secondary">Prepare email draft <Send aria-hidden="true" className="h-4 w-4" /></button>}</div>
       </form>
       <p className="mt-5 text-sm text-muted-foreground">Questions? Contact <a className="font-semibold text-primary underline" href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>. ELQAVON will confirm project fit, scope and commercial terms after reviewing your requirements.</p>
     </div>

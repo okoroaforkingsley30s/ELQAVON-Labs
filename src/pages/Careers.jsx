@@ -98,7 +98,7 @@ export default function Careers() {
           <SectionHeading
             label="Talent Areas"
             title="Register Your Interest"
-            description="These are capability areas we periodically recruit for. Submission records your interest and does not guarantee that a role is currently open."
+            description="These are capability areas we periodically recruit for. Emailing your interest does not guarantee that a role is currently open."
           />
           <div className="max-w-4xl mx-auto space-y-3">
             {TALENT_AREAS.map((job, index) => (

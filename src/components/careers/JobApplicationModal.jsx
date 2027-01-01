@@ -5,53 +5,38 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Clock, Briefcase, Upload, FileText, X } from 'lucide-react';
-import { appBackend } from '@/api/appBackend';
+import { MapPin, Clock, Briefcase, Copy, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { BRAND } from '@/config/brand';
+import { EMAIL_DESTINATIONS, makeMailto, copyText } from '@/lib/emailDrafts';
 
 export default function JobApplicationModal({ job, open, onClose }) {
   const [form, setForm] = useState({ name: '', email: '', phone: '', cover_letter: '', portfolio_url: '' });
-  const [resumeFile, setResumeFile] = useState(null);
-  const [uploading, setUploading] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [emailDraft, setEmailDraft] = useState(null);
 
   const update = (key, val) => setForm(prev => ({ ...prev, [key]: val }));
 
-  const handleResumeChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) setResumeFile(file);
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const body = [
+      `Role or talent area: ${job.title}`, `Name: ${form.name.trim()}`,
+      `Email: ${form.email.trim()}`, `Phone: ${form.phone.trim() || 'Not provided'}`,
+      `Portfolio / LinkedIn: ${form.portfolio_url.trim() || 'Not provided'}`, '',
+      'Cover letter:', form.cover_letter.trim() || 'Not provided', '',
+      'If you want to include a CV or resume, attach the file in your email application before sending.',
+    ].join('\n');
+    const href = makeMailto(EMAIL_DESTINATIONS.careers, `Careers enquiry: ${job.title}`, body);
+    setEmailDraft({ body, href });
+    toast.success(`Your ${BRAND.displayName} careers email draft is ready. Review and send it from your email application.`);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.name || !form.email) return;
-    setLoading(true);
-
-    let resume_url = '';
-    if (resumeFile) {
-      setUploading(true);
-      const { file_url } = await appBackend.integrations.Core.UploadFile({ file: resumeFile });
-      resume_url = file_url;
-      setUploading(false);
+  const copyApplication = async () => {
+    try {
+      await copyText(emailDraft.body);
+      toast.success('Application details copied. Paste them into an email to Careers.');
+    } catch {
+      toast.error('Copy is unavailable in this browser. Select and copy the application details below.');
     }
-
-    await appBackend.entities.JobApplication.create({
-      job_id: job.id || job.title,
-      job_title: job.title,
-      name: form.name,
-      email: form.email,
-      phone: form.phone,
-      cover_letter: form.cover_letter,
-      portfolio_url: form.portfolio_url,
-      resume_url,
-      status: 'new',
-    });
-    toast.success(`Thank you for your interest in ${BRAND.displayName}. Your details have been received.`);
-    setForm({ name: '', email: '', phone: '', cover_letter: '', portfolio_url: '' });
-    setResumeFile(null);
-    setLoading(false);
-    onClose();
   };
 
   if (!job) return null;
@@ -92,24 +77,8 @@ export default function JobApplicationModal({ job, open, onClose }) {
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-xs font-mono">Resume / CV</Label>
-            {resumeFile ? (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/30 border border-border/50 text-sm">
-                <FileText className="w-4 h-4 text-primary shrink-0" />
-                <span className="truncate text-foreground flex-1">{resumeFile.name}</span>
-                <button type="button" onClick={() => setResumeFile(null)} className="text-muted-foreground hover:text-destructive transition-colors">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <label className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/30 border border-dashed border-border/50 hover:border-primary/40 cursor-pointer transition-colors text-sm text-muted-foreground">
-                <Upload className="w-4 h-4 shrink-0" />
-                <span>Click to upload PDF, DOC, or DOCX</span>
-                <input type="file" accept=".pdf,.doc,.docx" onChange={handleResumeChange} className="hidden" />
-              </label>
-            )}
-          </div>
+          <p className="text-xs leading-5 text-muted-foreground">You can attach your CV or resume from your email application. This website does not upload or store application files.</p>
+          <p className="text-xs leading-5 text-muted-foreground">Do not include passwords, payment details or confidential credentials in your application.</p>
 
           <div className="space-y-1.5">
             <Label className="text-xs font-mono">Cover Letter</Label>
@@ -123,10 +92,11 @@ export default function JobApplicationModal({ job, open, onClose }) {
 
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={loading} className="bg-primary hover:bg-primary/90 text-primary-foreground px-6">
-              {uploading ? 'Uploading CV...' : loading ? 'Submitting...' : 'Submit Interest'}
+            <Button type="submit" className="bg-primary hover:bg-primary/90 text-primary-foreground px-6">
+              Prepare email draft
             </Button>
           </div>
+          {emailDraft && <div role="status" className="space-y-3 rounded-lg border border-primary/20 bg-background p-4 text-sm leading-6"><p>Your careers email draft is ready. ELQAVON has not received it until you send it.</p><a href={emailDraft.href} className="inline-flex items-center gap-2 font-semibold text-primary underline"><Send aria-hidden="true" className="h-4 w-4" />Send via Email to {EMAIL_DESTINATIONS.careers}</a><div><Button type="button" variant="outline" onClick={copyApplication}><Copy aria-hidden="true" className="mr-2 h-4 w-4" />Copy application details</Button></div><pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/30 p-3 text-xs">{emailDraft.body}</pre></div>}
         </form>
       </DialogContent>
     </Dialog>

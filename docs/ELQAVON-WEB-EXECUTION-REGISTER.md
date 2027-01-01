@@ -1,0 +1,35 @@
+# ELQAVON-WEB-MASTER-02 Execution Register
+
+Internal programme log. Build success is not visual, legal, backend or production qualification.
+
+| Milestone | Status | Evidence / remaining work |
+|---|---|---|
+| WEB-00 — Repository preservation and baseline | Completed with Git-write limitation | Branch `codex/elqavon-web-01-checkpoint`, start HEAD `a26c58e`, status/diff/docs/routes/config inspected. `.env*` ignored. Recovery snapshots: `ELQAVON-WEB-00-working-tree-checkpoint.zip` and `ELQAVON-WEB-MASTER-02-final-local-snapshot-20270101.zip` (SHA-256 recorded in final response). Git index is read-only, so no commit was created. Clean HEAD TypeScript baseline 152; current tree 137 (no new diagnostics in changed modules; type annotations also resolved inherited errors). Browser screenshot baseline unavailable after the computer-use helper timed out through its documented recovery sequence. |
+| WEB-02 — Company page | Implemented; visual review pending | `/about` includes company story, mission/vision, values, engineering process, industries and solution links. AboutPage metadata/schema and semantic prerender are present. Browser screenshot comparison not performed. |
+| WEB-03 — Capabilities | Implemented; factual/visual review pending | `/services` catalogues 10 grouped capability areas; `/capabilities/:slug` has ten detail pages with customer problems, service scope, benefits, applications, integration considerations and FAQs. No certificates or outcomes are asserted. Owner should verify actual service availability and claims. |
+| WEB-04 — Solutions catalogue | Implemented; product approval pending | `/portfolio/` is now a four-category searchable 12-product catalogue; all original `/products/:slug/` links remain. Product details use concept art clearly labelled, no fake PDFs/downloads, all 12 are `noindex` and omitted from sitemap until product owners approve claims, rights and availability. |
+| WEB-05 — Knowledge Centre | Functionality implemented; editorial approval pending | Approved Insights styling retained. Search, topic filters, reading-time estimates, article contents links and related links are present. Four articles and nine industry guides have meaningful content but remain `noindex`; broader topic coverage is a documented editorial backlog. |
+| WEB-06 — Trust, Security, Privacy and Legal | Trust hub implemented; policies blocked | `/trust/` explains engagement questions and links to verified contact; it is `noindex` and absent from sitemap. No final policies were published. Controller, providers, retention, cookies/analytics, actual security controls and legal applicability still require owner/counsel facts and approval (see legal register). |
+| WEB-07 ? Contact and Start a Project | Frontend-only email handoff implemented; local build, lint and SEO checks pass | Contact keeps its visual design and prepares categorized email drafts. `/start-a-project/` retains five stages with validation, review, edit controls, copy action and a mailto-size fallback. Public career and newsletter writes/uploads were disconnected. No public enquiry form writes to a database. Browser interaction and Vercel Preview remain unverified. |
+| WEB-08 — Navigation and footer | Implemented; visual/interaction review pending | Existing homepage header structure/appearance retained; CTA now points to dedicated project route and nested route active states work. Interior footer has working groups and the Trust hub. Link and visual browser audit pending. |
+| SEO-04 — Organic and AI discoverability | Technical/local groundwork implemented; content/ownership/release review pending | Ten capability pages plus seven corporate routes make 17 sitemap URLs. Product (12), industry (9), article (4), Start Project, Trust and protected/app routes remain excluded as appropriate. Robots policy reviewed in prior work. Product/industry/editorial approvals and Search Console/Bing access remain. |
+| WEB-09-Q — Comprehensive qualification | Incomplete | Local production build, ESLint and SEO output assertions pass. TypeScript is 137 vs clean HEAD baseline 152. Local HTTP route smoke checks returned 200 for known pages, sitemap and robots; unknown route returned 200 under Vite preview. No browser screenshots, viewport/keyboard/auth/live Supabase/Lighthouse/security qualification. |
+| WEB-10-R — Release readiness | Not ready; production frozen | No deployment, production push or DNS change. No Git commit because `.git/index` is unwritable. Vercel production/branch association and real-host 404/redirect/auth behavior remain unverified. Await full qualification and owner release approval. |
+
+## Open blockers
+
+1. Git staging/commit is denied by the managed workspace permissions; the recovery ZIP is local only, not a remote backup.
+2. Product owners must approve product claims, current availability, integrations, markets, images, IP rights and public indexing.
+3. Owner/legal must confirm the actual data controller, processing purposes/bases, Supabase region/provider terms, retention/deletion, cookies/analytics, rights-request handling and security practices. The inquiry disclosures and policies remain release blockers.
+4. Owner has canceled the proposed public Supabase migration and database workstream. Public enquiry flows now use frontend email drafts; do not apply the historical migrations for this website.
+5. Browser tooling timed out during its documented recovery sequence. Visual, responsive, keyboard, reduced-motion, authentication, administrative and Lighthouse checks remain untested.
+6. Vite preview returns HTTP 200 for unknown routes. Only an actual Vercel preview can qualify genuine 404 behavior.
+7. Verify Vercel project, production branch, environment variables, provider integrations and rollback controls using authorized project access.
+
+
+## Queued owner tasks
+
+| Task | Status | Scope / evidence |
+|---|---|---|
+| WEB-EMAIL-01 ? Frontend-only email enquiries | Implemented locally; build, lint, SEO and static Preview checks pass | Public Contact, Start a Project, product enquiry, careers application and newsletter actions no longer write to Supabase or upload files. Drafts use business destinations and URL encoding; project and long Contact drafts have copy fallback. No automatic email delivery is claimed. Static local Preview returned HTTP 200. Browser/mobile UI and Vercel Preview are blocked by unavailable browser access and absent Vercel project linkage. Historical Supabase/admin files remain untouched. |
+| WEB-HOTFIX-03 ? Global CTA colour contrast correction | Shared CSS correction implemented; build, lint, SEO and static Preview checks pass | Fixed the shared product section rule that overwrote Tailwind `bg-primary`, leaving white text on the ivory surface. All 12 product pages and 9 industry pages use the corrected shared CTA selector; 10 capability detail pages retain intentionally dark navy CTA cards. Computed contrast: navy 15.64:1 and slate 6.83:1 on ivory. Orange CTA buttons are retained. Browser visual review remains blocked by unavailable browser access; desktop/mobile screenshots and Vercel Preview remain pending. |

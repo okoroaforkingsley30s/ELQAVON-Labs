@@ -350,6 +350,15 @@
 .elqavon-product-hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, .8fr); align-items: center; gap: clamp(24px, 5vw, 72px); padding: clamp(24px, 4vw, 56px); border: 1px solid var(--elq-rule); border-radius: 1.25rem; background-color: var(--elq-ivory); background-image: var(--elq-grain); background-size: 256px; background-blend-mode: soft-light; box-shadow: 0 18px 48px rgb(8 28 55 / 9%); }
 .elqavon-product-art { display: block; width: 100%; max-height: 340px; aspect-ratio: 1 / 1; border-radius: 1rem; object-fit: contain; background: #e8e1d3; }
 .elqavon-product-section { margin-top: 1.5rem; padding: clamp(20px, 3vw, 36px); border: 1px solid rgb(214 203 187 / 75%); border-radius: 1rem; background-color: rgb(248 245 236 / 88%); background-image: var(--elq-grain); background-size: 256px; background-blend-mode: soft-light; }
+/* Product and industry CTA panels sit on the shared ivory section surface.
+   Keep inherited white text utilities from turning their content unreadable. */
+.elqavon-product-section.bg-primary { background-color: var(--elq-ivory); color: var(--elq-ink); }
+.elqavon-product-section.bg-primary h1,
+.elqavon-product-section.bg-primary h2,
+.elqavon-product-section.bg-primary h3 { color: var(--elq-navy); }
+.elqavon-product-section.bg-primary p { color: var(--elq-muted); }
+.elqavon-product-section.bg-primary a:not([class*="bg-"]) { color: var(--elq-navy); }
+.elqavon-product-section.bg-primary a:not([class*="bg-"]):hover { color: var(--elq-orange-deep); }
 .elqavon-not-found-site { background-color: var(--elq-paper); background-image: var(--elq-grain); background-size: 256px; background-blend-mode: soft-light; color: var(--elq-ink); }
 .elqavon-not-found-card { border-color: var(--elq-rule); background-color: var(--elq-ivory); background-image: var(--elq-grain); background-size: 256px; background-blend-mode: soft-light; box-shadow: 0 20px 60px rgb(8 28 55 / 9%); }
 .elqavon-not-found-site .text-slate-300 { color: var(--elq-orange); }

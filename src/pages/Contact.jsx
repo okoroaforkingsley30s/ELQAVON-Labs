@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Send, Mail, Globe2, Building2, ClipboardCheck } from 'lucide-react';
@@ -7,10 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { appBackend } from '@/api/appBackend';
 import { toast } from 'sonner';
 import { BRAND } from '@/config/brand';
 import { COMPANY } from '@/config/company';
+import { EMAIL_DESTINATIONS, makeMailto, MAILTO_PRACTICAL_LIMIT, copyText } from '@/lib/emailDrafts';
 import { SHOWROOM_PRODUCTS } from '@/config/showroomProducts';
 import { INDUSTRY_CONTENT } from '@/config/industryContent';
 import { CAPABILITY_DETAILS } from '@/config/capabilityContent';
@@ -29,25 +29,37 @@ const ENQUIRY_TYPES = [
 ];
 const fadeUp = { initial: { opacity: 0, y: 28 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true }, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } };
 
-function makeFallbackHref(form) {
+function makeEnquiryEmail(form) {
   const product = SHOWROOM_PRODUCTS.find(item => item.slug === form.product_of_interest);
   const subject = `${form.enquiry_type.replaceAll('_', ' ')}${product ? `: ${product.name}` : ''}`;
+  const recipient = {
+    demo: EMAIL_DESTINATIONS.sales,
+    quote: EMAIL_DESTINATIONS.sales,
+    catalogue: EMAIL_DESTINATIONS.information,
+    product_information: EMAIL_DESTINATIONS.information,
+    support: EMAIL_DESTINATIONS.support,
+    privacy_request: EMAIL_DESTINATIONS.administration,
+    security_report: EMAIL_DESTINATIONS.administration,
+    partnership: EMAIL_DESTINATIONS.general,
+    custom_project: EMAIL_DESTINATIONS.project,
+    general: EMAIL_DESTINATIONS.general,
+  }[form.enquiry_type] || EMAIL_DESTINATIONS.general;
   const body = [
     `Name: ${form.name}`, `Company: ${form.company}`, `Email: ${form.email}`, `Telephone: ${form.phone}`,
     `Country: ${form.country}`, `Industry: ${form.industry}`, `Product: ${product?.name || 'Not specified'}`,
+    `Project type: ${form.project_type || 'Not specified'}`, `Budget or quotation context: ${form.budget || 'Not specified'}`,
+    `Preferred timeline: ${form.timeline || 'Not specified'}`,
     `Enquiry type: ${form.enquiry_type}`, '', 'Project requirements:', form.description,
   ].join('\n');
-  return `mailto:${COMPANY.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return { recipient, subject, body, href: makeMailto(recipient, subject, body) };
 }
 
 export default function Contact() {
   const [searchParams] = useSearchParams();
-  const startedAt = useRef(Date.now());
   const [form, setForm] = useState(INITIAL_FORM);
-  const [loading, setLoading] = useState(false);
-  const [website, setWebsite] = useState('');
   const [consent, setConsent] = useState(false);
-  const [fallbackHref, setFallbackHref] = useState('');
+  const [emailDraft, setEmailDraft] = useState(null);
+  const [draftTooLong, setDraftTooLong] = useState(false);
 
   useEffect(() => {
     const requestedProduct = searchParams.get('product') || '';
@@ -67,40 +79,26 @@ export default function Contact() {
   const industryName = slug => INDUSTRY_CONTENT.find(item => item.slug === slug)?.name || slug;
   const selectedProduct = SHOWROOM_PRODUCTS.find(item => item.slug === form.product_of_interest);
 
-  const handleSubmit = async event => {
+  const handleSubmit = event => {
     event.preventDefault();
-    setFallbackHref('');
-    if (website) {
-      toast.error('The request could not be submitted. Email ELQAVON if you need help.');
-      return;
-    }
-    if (Date.now() - startedAt.current < 2500) {
-      toast.error('Please review the form before submitting.');
-      return;
-    }
+    setEmailDraft(null);
+    setDraftTooLong(false);
     if (!consent) {
       toast.error('Please confirm that ELQAVON may use these details to respond to your enquiry.');
       return;
     }
-    setLoading(true);
+    const draft = makeEnquiryEmail({ ...form, industry: industryName(form.industry) });
+    setEmailDraft(draft);
+    setDraftTooLong(draft.href.length > MAILTO_PRACTICAL_LIMIT);
+    toast.success('Your enquiry email draft is ready. Review it and send it from your email application.');
+  };
+
+  const copyEnquiry = async () => {
     try {
-      const submission = {
-        ...form,
-        product_of_interest: selectedProduct?.name || '',
-        industry: industryName(form.industry),
-        project_type: form.project_type || (selectedProduct ? 'product_enquiry' : form.enquiry_type),
-        description: `${form.description.trim()}\n\nEnquiry type: ${form.enquiry_type}${selectedProduct ? `\nProduct: ${selectedProduct.name}` : ''}`,
-      };
-      await appBackend.entities.ContactRequest.create(submission);
-      toast.success(`Your enquiry was saved. ELQAVON can now review it and respond to ${form.email}.`);
-      setForm(INITIAL_FORM);
-      setConsent(false);
-      startedAt.current = Date.now();
+      await copyText(emailDraft.body);
+      toast.success('Enquiry details copied. Paste them into an email to ELQAVON.');
     } catch {
-      setFallbackHref(makeFallbackHref(form));
-      toast.error('The online enquiry could not be delivered. Use the email fallback below to contact ELQAVON.');
-    } finally {
-      setLoading(false);
+      toast.error('Copy is unavailable in this browser. Select and copy the enquiry details below.');
     }
   };
 
@@ -108,7 +106,7 @@ export default function Contact() {
     { icon: Mail, label: 'Email', value: COMPANY.email, href: `mailto:${COMPANY.email}` },
     { icon: Globe2, label: 'Website', value: COMPANY.website.replace('https://', ''), href: COMPANY.website },
     { icon: Building2, label: 'Company', value: BRAND.name },
-    { icon: ClipboardCheck, label: 'Enquiry handling', value: 'Requests are available to authorized administrators for follow-up' },
+    { icon: ClipboardCheck, label: 'Email enquiries', value: 'Your email application opens with a draft for you to review and send' },
   ];
 
   return (
@@ -137,12 +135,10 @@ export default function Contact() {
 
           <div className="space-y-2"><Label htmlFor="contact-description">Project requirements *</Label><Textarea id="contact-description" name="description" maxLength={5000} placeholder="Describe the current process, intended users, relevant systems, constraints and outcomes..." value={form.description} onChange={event => update('description', event.target.value)} className="min-h-[160px]" required /></div>
 
-          <div className="pointer-events-none absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true"><Label htmlFor="contact-website">Leave this field blank</Label><Input id="contact-website" tabIndex={-1} autoComplete="off" value={website} onChange={event => setWebsite(event.target.value)} /></div>
-
           <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-muted-foreground"><input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={consent} onChange={event => setConsent(event.target.checked)} required /><span>I agree that ELQAVON may use these details to review and respond to this enquiry. I will not include passwords, payment card data or other sensitive credentials.</span></label>
           <p className="text-xs leading-5 text-muted-foreground">ELQAVON will use these details to review and respond to your enquiry. Please do not include passwords, payment card information or sensitive personal records.</p>
-          <Button type="submit" disabled={loading} className="group w-full py-6 font-semibold">{loading ? 'Submitting...' : 'Send enquiry'}<Send aria-hidden="true" className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" /></Button>
-          {fallbackHref && <div role="alert" className="rounded-lg border border-accent/40 bg-white p-4 text-sm leading-6"><p>The online form did not deliver your message. Use this email fallback instead.</p><a className="mt-2 inline-block font-bold text-primary underline" href={fallbackHref}>Email ELQAVON about this enquiry</a></div>}
+          <Button type="submit" className="group w-full py-6 font-semibold">Prepare email draft<Send aria-hidden="true" className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" /></Button>
+          {emailDraft && <div role="status" className="space-y-3 rounded-lg border border-accent/40 bg-white p-4 text-sm leading-6"><p>Your enquiry email draft is ready. Review it and send it from your email application. ELQAVON has not received it until you send it.</p>{draftTooLong ? <><p>This message is too long to reliably open as a prefilled email. Copy the details and paste them into a new message to <a className="font-bold text-primary underline" href={`mailto:${emailDraft.recipient}`}>{emailDraft.recipient}</a>.</p><Button type="button" variant="outline" onClick={copyEnquiry}>Copy enquiry details</Button><pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-muted/40 p-3 text-xs">{emailDraft.body}</pre></> : <a className="inline-block font-bold text-primary underline" href={emailDraft.href}>Open email draft to {emailDraft.recipient}</a>}</div>}
         </form></motion.div>
       </div></div></section>
     </div>

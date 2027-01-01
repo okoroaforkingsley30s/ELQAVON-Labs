@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, FileText, Mail } from 'lucide-react';
 import { SHOWROOM_PRODUCT_BY_SLUG, SHOWROOM_PRODUCTS } from '@/config/showroomProducts';
 import { getProductContent } from '@/config/productContent';
-import { COMPANY } from '@/config/company';
+import { EMAIL_DESTINATIONS, makeMailto } from '@/lib/emailDrafts';
 import PageNotFound from '@/lib/PageNotFound';
 
 function Section({ title, children }) {
@@ -114,7 +114,7 @@ export default function ProductDetail() {
         <section className="elqavon-product-section rounded-2xl border-0 bg-primary p-7 text-white sm:p-10" aria-labelledby="product-enquiry-title">
           <h2 id="product-enquiry-title" className="font-heading text-2xl font-bold">Discuss {product.name} with ELQAVON</h2>
           <p className="mt-3 max-w-3xl leading-7 text-white/75">Share your requirements and the ELQAVON sales team can discuss the solution, deployment options and next steps.</p>
-          <div className="mt-6 flex flex-wrap gap-3"><EnquiryLink product={product} type="product_information" primary>Start a product enquiry</EnquiryLink><a href={`mailto:${COMPANY.email}?subject=${encodeURIComponent(`Product enquiry: ${product.name}`)}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-white hover:border-accent hover:text-accent"><Mail aria-hidden="true" className="h-4 w-4" /> Email {COMPANY.email}</a></div>
+          <div className="mt-6 flex flex-wrap gap-3"><EnquiryLink product={product} type="product_information" primary>Start a product enquiry</EnquiryLink><a href={makeMailto(EMAIL_DESTINATIONS.information, `Product enquiry: ${product.name}`, `Hello ELQAVON,\n\nI would like information about ${product.name}.\n\nMy requirements:\n`)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-white hover:border-accent hover:text-accent"><Mail aria-hidden="true" className="h-4 w-4" /> Email {EMAIL_DESTINATIONS.information}</a></div>
         </section>
       </div>
     </article>
