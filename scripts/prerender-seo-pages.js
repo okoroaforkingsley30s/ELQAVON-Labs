@@ -14,7 +14,8 @@ import { SOLUTION_GROUPS } from '../src/config/solutionGroups.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
-const isVercelPreview = process.env.VERCEL_ENV === 'preview';
+const deploymentEnvironment = process.env.VERCEL_ENV ?? process.env.VERCEL_TARGET_ENV ?? process.env.VITE_VERCEL_ENV;
+const isVercelPreview = deploymentEnvironment?.toLowerCase() === 'preview';
 const navLinks = [
   ['Home', '/'], ['Company', '/about/'], ['Capabilities', '/services/'], ['Solutions', '/portfolio/'],
   ['Insights', '/blog/'], ['Contact', '/contact/'], ['Start a Project', '/start-a-project/'],

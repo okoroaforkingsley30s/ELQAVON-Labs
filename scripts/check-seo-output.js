@@ -7,6 +7,8 @@ import { SHOWROOM_PRODUCTS } from '../src/config/showroomProducts.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
+const deploymentEnvironment = process.env.VERCEL_ENV ?? process.env.VERCEL_TARGET_ENV ?? process.env.VITE_VERCEL_ENV;
+const isVercelPreview = deploymentEnvironment?.toLowerCase() === 'preview';
 const vercelConfig = JSON.parse(await readFile(path.join(root, 'vercel.json'), 'utf8'));
 assert.equal(vercelConfig.buildCommand, 'npm run build');
 assert.equal(vercelConfig.outputDirectory, 'dist');
@@ -61,7 +63,7 @@ const notFound = await readFile(path.join(dist, '404.html'), 'utf8');
 assert.match(notFound, /<meta name="robots" content="noindex, nofollow"\s*\/?\s*>/i, '404 document must be noindex');
 assert.doesNotMatch(notFound, /<link rel="canonical"/i, '404 document must not claim a public canonical URL');
 assert.match(notFound, /<h1>This page could not be found\.<\/h1>/i, 'Vercel 404 document must contain useful branded not-found content');
-if (process.env.VERCEL_ENV === 'preview') {
+if (isVercelPreview) {
   assert.match(robots, /^User-agent: \*\s+Allow: \//m);
   assert.doesNotMatch(robots, /^Sitemap:/m, 'Preview robots must not expose a crawlable sitemap');
 } else {
@@ -94,7 +96,7 @@ for (const [pathname, expected] of Object.entries(PUBLIC_PAGE_SEO)) {
   } else {
     assert.ok(sitemapUrls.includes(canonical), `${pathname} canonical URL must appear in the sitemap`);
   }
-  if (process.env.VERCEL_ENV === 'preview') {
+  if (isVercelPreview) {
     assert.match(html, /<meta name="robots" content="noindex, nofollow"\s*\/?\s*>/i, `${pathname} preview HTML must be noindex`);
   } else if (expected.indexable !== false) {
     assert.doesNotMatch(html, /<meta name="robots" content="noindex/i, `${pathname} production HTML must not inherit preview noindex`);
@@ -175,7 +177,11 @@ for (const [pathname, expected] of Object.entries(CAPABILITY_PAGE_SEO)) {
   const escapedIntro = expected.intro.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   assert.ok(html.includes(escapedIntro), `${pathname} must prerender its exact capability overview`);
   assert.ok(sitemapUrls.includes(canonical), `${pathname} canonical must appear in the sitemap`);
-  assert.doesNotMatch(html, /<meta name="robots" content="noindex/i, `${pathname} approved capability page must be indexable in production`);
+  if (isVercelPreview) {
+    assert.match(html, /<meta name="robots" content="noindex, nofollow"\s*\/?\s*>/i, `${pathname} preview HTML must be noindex`);
+  } else {
+    assert.doesNotMatch(html, /<meta name="robots" content="noindex/i, `${pathname} approved capability page must be indexable in production`);
+  }
   for (const heading of ['Problems this work can address', 'ELQAVON service offering', 'Business benefits', 'Applications and industries', 'Relevant technologies', 'Integration considerations', 'Frequently asked questions', 'Related ELQAVON solutions']) {
     assert.ok(html.includes(heading), `${pathname} must include ${heading}`);
   }

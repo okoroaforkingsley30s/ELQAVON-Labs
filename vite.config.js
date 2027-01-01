@@ -3,6 +3,11 @@ import { defineConfig } from 'vite'
 import path from 'node:path'
 
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_VERCEL_ENV': JSON.stringify(
+      process.env.VERCEL_ENV ?? process.env.VERCEL_TARGET_ENV ?? process.env.VITE_VERCEL_ENV ?? '',
+    ),
+  },
   plugins: [react()],
   resolve: {
     alias: { '@': path.resolve(process.cwd(), './src') },
